@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>진로 카드 뽑기</title>
+<meta name="claude:search" content="중고등학생이 생활 속 질문과 양자택일 질문에 답하면 흥미 유형(홀랜드 RIASEC)을 찾고, 잘 맞는 전공과 직무 카드를 일치도 순으로 보여 주는 진로 탐색 페이지. 경영학과·경제학과 같은 전통 전공부터 AI·반도체까지 60여 개 전공과 80여 장의 직무 카드. 카드마다 하루 일과, 되는 길, 하위 직업, 고용 전망, 2026년 기준 AI 영향 예측, 고교 연계 과목. 진로 적성검사, 전공 도감, 직업 도감, 트레이딩 카드 스타일.">
+<link href="https://cdn.jsdelivr.net/npm/wanted-sans@1.0.3/fonts/webfonts/variable/split/WantedSansVariable.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css" rel="stylesheet">
+<style>
+/* VOICE  everyday, for 14~16-year-olds: loud, playful, but every word readable
+   IDEA   a collectible card game: the survey is a draw, the result is your rare card, jobs and majors are collections
+   PICTURE the dealt fan of six type cards, then the live six-colour energy meters, then the holographic result card
+   COLOUR white (night #111219) ground; six RIASEC colours as flat card faces
+   TYPE   Wanted Sans Variable (titles 900, body) + Galmuri11 pixel for HUD numbers and labels */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111219);--ink:light-dark(#14151b,#f1f2f6);--mute:light-dark(#5b5f6e,#a3a8b8);--sf:light-dark(#f2f3f8,#1b1d28);--ln:light-dark(#e1e3eb,#2b2e3c);--R:#ff5b3a;--I:#2f66ff;--A:#ff3d9a;--S:#12b584;--E:#ffa400;--C:#00a3c4}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Wanted Sans Variable",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.disp{font-family:"Wanted Sans Variable",system-ui,sans-serif;font-weight:400;letter-spacing:-.01em;line-height:1.1;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--I);outline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
+.view{display:none}.view.on{display:block}
+.btn{border:0;border-radius:14px;padding:14px 22px;min-height:48px;font-weight:700;background:var(--ink);color:var(--bg);transition:transform .15s}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:var(--sf);color:var(--ink)}
+.small{font-size:14px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--ln)}
+.top .wrap{display:flex;align-items:center;gap:4px;min-height:60px;flex-wrap:wrap}
+.logo{font-family:"Wanted Sans Variable",sans-serif;font-size:22px;margin-right:auto;background:none;border:0;padding:6px 0}
+.logo i{display:inline-block;width:14px;height:20px;border-radius:3px;margin-right:2px;vertical-align:-3px}
+.nav{border:0;background:none;padding:10px 12px;border-radius:10px;font-weight:600;color:var(--mute);min-height:44px}
+.nav[aria-current=page]{background:var(--sf);color:var(--ink)}
+.nav b{display:inline-block;min-width:22px;padding:0 6px;border-radius:99px;background:var(--A);color:#fff;font-size:12px;margin-left:4px}
+</style>
+<header class="top"><div class="wrap">
+  <button class="logo" data-go="start" aria-label="처음으로"><i style="background:var(--R)"></i><i style="background:var(--I)"></i><i style="background:var(--S)"></i> 진로 카드 뽑기</button>
+  <button class="nav" data-go="quiz">설문</button>
+  <button class="nav" data-go="result" id="navRes" hidden>내 결과</button>
+  <button class="nav" data-go="majors">전공 도감</button>
+  <button class="nav" data-go="cards">직무 카드</button>
+  <button class="nav" data-go="cards" data-fav="1">찜<b id="favN">0</b></button>
+</div></header>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:center;padding-block:clamp(32px,6vw,80px)}
+.hero h1{font-size:clamp(40px,6vw,72px)}
+.hero p{font-size:18px;color:var(--mute);max-width:34em;margin:18px 0 28px}
+.hero .acts{display:flex;gap:10px;flex-wrap:wrap}
+.fan{position:relative;height:clamp(300px,38vw,460px)}
+.tc{position:absolute;left:50%;bottom:6%;width:clamp(120px,15vw,180px);aspect-ratio:5/7;border-radius:18px;color:#fff;padding:14px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 10px 24px rgba(0,0,0,.18);transform-origin:50% 120%;animation:deal .9s cubic-bezier(.2,.9,.3,1.2) both}
+.tc .L{font-family:"Wanted Sans Variable";font-weight:900;font-size:clamp(48px,6vw,72px);line-height:.9}
+.tc .N{font-family:"Wanted Sans Variable";font-weight:900;font-size:clamp(16px,1.6vw,20px)}
+.tc .K{font-size:13px;opacity:.9}
+.tc::after{content:"";position:absolute;inset:8px;border:2px solid rgba(255,255,255,.45);border-radius:12px;pointer-events:none}
+@keyframes deal{from{transform:translate(-50%,40%) rotate(0);opacity:0}}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:28px;max-width:520px}
+.stats div{background:var(--sf);border-radius:14px;padding:12px 14px}
+.stats b{display:block;font-family:"Wanted Sans Variable";font-weight:900;font-size:26px;font-weight:400}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.fan{order:-1;height:300px}}
+</style>
+<section class="view on" id="v-start"><div class="wrap bento">
+  <div class="tile t-title">
+    <span class="kick">CAREER CARD GAME · 중3·고1</span>
+    <h1>나랑 맞는<br>전공과 직업,<br><em>카드로 뽑자</em></h1>
+    <p>생활 속 질문과 “둘 중 뭐가 더 좋아?”에 답하면 흥미 유형이 나오고, 잘 맞는 전공과 직무 카드를 일치도 순으로 보여 줘요. 12분이면 충분해요.</p>
+    <div class="acts" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" data-go="quiz" id="startBtn">설문 시작하기</button><button class="btn ghost" data-go="majors">전공 도감 먼저 보기</button></div>
+  </div>
+  <div class="tile t-deck"><span class="hint">6 TYPES · RIASEC</span><div class="fan" id="fan" aria-hidden="true"></div></div>
+  <div class="tile t-stat"><b id="stQ">53</b><span>질문</span></div>
+  <div class="tile t-stat"><b id="stM">66</b><span>전공</span></div>
+  <div class="tile t-stat"><b id="stJ">81</b><span>직무 카드</span></div>
+  <div class="tile t-steps">
+    <div class="step"><span class="n">STEP 1</span><b>흥미 진단</b><span>생활 질문과 양자택일로 6가지 흥미 유형 점수</span></div>
+    <div class="step"><span class="n">STEP 2</span><b>직무 좁히기</b><span>후보를 가장 잘 가르는 질문 6개</span></div>
+    <div class="step"><span class="n">RESULT</span><b>내 카드 공개</b><span>일치도 높은 직무·전공과 그 이유</span></div>
+  </div>
+</div></section>
+
+<style>
+.quiz{max-width:760px;margin:0 auto;padding-block:24px 48px}
+.meters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:18px}
+.mt{background:var(--sf);border-radius:10px;height:64px;position:relative;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
+.mt i{position:absolute;left:0;right:0;bottom:0;height:0;transition:height .5s cubic-bezier(.3,1.4,.5,1)}
+.mt span{position:relative;font-weight:800;font-size:13px;padding-bottom:6px;color:var(--ink)}
+.mt.lit span{color:#fff}
+.prog{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:700}
+.bar{height:8px;background:var(--sf);border-radius:99px;overflow:hidden;margin-bottom:22px}
+.bar i{display:block;height:100%;background:var(--ink);border-radius:99px;transition:width .3s}
+.qcard{position:relative;border-radius:26px;padding:clamp(24px,5vw,44px);min-height:230px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.qcard .qn{font-weight:700;opacity:.85}
+.qcard h2{font-size:clamp(26px,4.2vw,40px);margin:18px 0}
+.qcard .deco{position:absolute;right:-30px;bottom:-40px;font-family:"Wanted Sans Variable";font-weight:900;font-size:200px;line-height:1;opacity:.14;pointer-events:none}
+.qcard.vs{background:linear-gradient(135deg,#1d1f2b,#454a66)}
+.in{animation:qin .35s cubic-bezier(.2,.9,.3,1)}
+.out{animation:qout .22s ease-in forwards}
+@keyframes qin{from{transform:translateX(60px) rotate(3deg);opacity:0}}
+@keyframes qout{to{transform:translateX(-80px) rotate(-5deg);opacity:0}}
+.opts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:16px}
+.op{border:2px solid var(--ln);background:var(--bg);border-radius:16px;padding:12px 6px;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:14px;line-height:1.25;text-align:center;transition:transform .12s,border-color .12s}
+.op:hover{transform:translateY(-3px);border-color:var(--ink)}
+.op .dot{border-radius:50%;background:var(--ink);opacity:.85}
+.op.sel{border-color:var(--ink);background:var(--sf)}
+/* 양자택일: 두 장의 카드 중 하나를 고르는 형태 */
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:16px}
+.pc{border:2px solid var(--ln);background:var(--bg);border-radius:20px;padding:20px 18px;min-height:130px;text-align:left;font-weight:700;font-size:17px;line-height:1.4;display:flex;flex-direction:column;gap:10px;transition:transform .15s,border-color .15s,box-shadow .15s}
+.pc b{font-family:"Wanted Sans Variable";font-weight:900;font-weight:400;font-size:15px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--sf)}
+.pc:hover{transform:translateY(-4px) rotate(-.5deg);border-color:var(--ink);box-shadow:0 10px 22px rgba(0,0,0,.12)}
+.pc.sel{border-color:var(--ink);background:var(--sf)}
+.pc.sel b{background:var(--ink);color:var(--bg)}
+.qnav{display:flex;justify-content:space-between;margin-top:16px;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{border:2px solid var(--ln);background:var(--bg);border-radius:99px;padding:10px 16px;min-height:44px;font-weight:600}
+.chip.sel{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media(max-width:600px){.opts{grid-template-columns:minmax(0,1fr)}.op{flex-direction:row;min-height:52px;justify-content:flex-start;padding-inline:16px;font-size:16px}.mt{height:48px}.pair{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="view" id="v-quiz"><div class="wrap quiz">
+  <div class="meters" id="meters" aria-label="유형별 게이지"></div>
+  <div class="prog"><span id="qLab">1 / 50</span><span class="small" id="qHint"></span></div>
+  <div class="bar"><i id="qBar" style="width:0"></i></div>
+  <div id="qBox"></div>
+  <div class="qnav"><button class="btn ghost" id="qBack">이전</button><button class="btn ghost" id="qReset">처음부터</button></div>
+</div></section>
+
+<style>
+.res{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(20px,4vw,48px);padding-block:32px 24px;align-items:start}
+.rc{perspective:900px}
+.rcard{position:relative;border-radius:28px;aspect-ratio:5/7;max-width:420px;margin:0 auto;padding:28px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;transform-style:preserve-3d;transition:transform .15s;animation:reveal 1s cubic-bezier(.2,.9,.3,1.1) backwards;box-shadow:0 18px 40px rgba(0,0,0,.25)}
+.rcard::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.45) 45%,transparent 60%);background-size:250% 100%;background-position:var(--hx,100%) 0;mix-blend-mode:overlay;pointer-events:none}
+.rcard::after{content:"";position:absolute;inset:12px;border:2px solid rgba(255,255,255,.5);border-radius:18px;pointer-events:none}
+@keyframes reveal{from{transform:rotateY(180deg) scale(.7);opacity:0}}
+.rcard .code{font-family:"Wanted Sans Variable";font-weight:900;font-size:clamp(80px,12vw,130px);line-height:.85}
+.rcard h2{font-size:clamp(28px,3.6vw,40px)}
+.rcard p{margin:10px 0 0;font-size:16px;opacity:.95}
+.radar{max-width:400px;margin:0 auto}
+.radar svg{width:100%;height:auto;display:block}
+.radar text{font:700 14px "Wanted Sans Variable",sans-serif}
+.rows{display:grid;gap:8px;margin:12px 0 20px}
+.row{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3em;gap:10px;align-items:center;font-weight:600;font-size:15px}
+.row .tr{height:12px;background:var(--sf);border-radius:99px;overflow:hidden}
+.row .tr i{display:block;height:100%;border-radius:99px;transition:width .8s}
+.row .v{text-align:right;font-variant-numeric:tabular-nums}
+.res h3,.sec h3{font-size:24px;margin:8px 0 10px}
+.gchips{display:flex;flex-wrap:wrap;gap:8px}
+.gchip{border:0;border-radius:14px;padding:12px 16px;color:#fff;font-weight:700;min-height:48px;text-align:left}
+.note{background:var(--sf);border-radius:16px;padding:14px 16px;margin-top:18px;font-size:15px}
+.racts{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;padding-bottom:36px}
+.sec{padding-top:12px}
+@media(max-width:760px){.res{grid-template-columns:minmax(0,1fr)}.rcard{max-width:340px}}
+</style>
+<section class="view" id="v-result"><div class="wrap">
+  <div class="res" id="resBox"></div>
+  <div class="sec" id="resJobsWrap"><h3 style="font-size:26px;margin-bottom:14px">일치도가 높은 직무 카드</h3><div class="mini" id="resCards"></div></div>
+  <div class="sec" id="resMaj"></div>
+</div></section>
+
+<style>
+.deckhead{display:flex;flex-wrap:wrap;align-items:end;gap:12px;justify-content:space-between;padding-top:28px}
+.deckhead h1{font-size:clamp(32px,4.4vw,48px)}
+.filters{display:flex;gap:8px;overflow-x:auto;padding:16px 0 12px;scrollbar-width:thin}
+.filters .chip{flex:none}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px;color:var(--mute);padding-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;padding-bottom:40px}
+.jc{position:relative;width:100%;height:100%;border:0;background:var(--sf);border-radius:22px;padding:0;text-align:left;overflow:hidden;display:flex;flex-direction:column;transition:transform .18s,box-shadow .18s}
+.jc:hover{transform:translateY(-6px) rotate(-.6deg);box-shadow:0 14px 28px rgba(0,0,0,.16)}
+.art{position:relative;aspect-ratio:4/3;overflow:hidden}
+.art svg,.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.art .gl{position:absolute;left:14px;bottom:10px;color:#fff;font-family:"Wanted Sans Variable";font-weight:900;font-size:15px;opacity:.95}
+.match{position:absolute;left:12px;top:12px;background:#fff;color:#14151b;border-radius:10px;padding:4px 9px;font-weight:800;font-size:13px}
+.jb{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.jb h3{font-size:22px}
+.jb p{margin:0;font-size:14px;color:var(--mute);line-height:1.45}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.tg{font-size:12px;font-weight:800;color:#fff;border-radius:8px;padding:3px 8px}
+.ol,.ai{font-size:12px;font-weight:700;border-radius:8px;padding:3px 8px;background:var(--bg);color:var(--ink);border:1px solid var(--ln);white-space:nowrap}
+.ol.up{background:#12b584;color:#fff;border-color:#12b584}
+.ol.up2{background:color-mix(in srgb,#12b584 22%,var(--bg));border-color:#12b584}
+.ol.down,.ol.dn,.ol.ext2{background:color-mix(in srgb,#ff5b3a 18%,var(--bg));border-color:#ff5b3a}
+/* AI 영향 등급 배지: 작음(초록) · 도움(파랑) · 크게 바뀜(주황) · 축소 우려(빨강) */
+.ai.low{border-color:#12b584;color:light-dark(#0b7a58,#5fe0b5)}
+.ai.aug{border-color:#2f66ff;color:light-dark(#2350d0,#8eaaff)}
+.ai.shift{border-color:#ffa400;background:color-mix(in srgb,#ffa400 16%,var(--bg))}
+.ai.risk{border-color:#e8365d;background:#e8365d;color:#fff}
+.heart{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.32);display:grid;place-items:center}
+.heart svg{width:20px;height:20px}
+.tray[hidden]{display:none}
+.tray{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--bg);border-radius:18px;padding:10px 10px 10px 18px;display:flex;align-items:center;gap:12px;box-shadow:0 12px 30px rgba(0,0,0,.3);max-width:calc(100% - 32px);flex-wrap:wrap}
+.tray .btn{background:var(--bg);color:var(--ink);min-height:44px;padding:10px 16px}
+</style>
+<section class="view" id="v-cards"><div class="wrap">
+  <div class="deckhead"><h1 id="deckTitle">직무 카드</h1><span class="small">카드를 누르면 하루 일과, 현장 영상, 되는 길, 전망, AI 영향, 연계 과목이 나와요</span></div>
+  <div class="filters" id="filters" role="tablist"></div>
+  <div class="legend" id="legend"></div>
+  <div class="grid" id="grid"></div>
+  <p class="small" style="padding-bottom:110px">카드 내용은 공개 자료를 바탕으로 만든 초안이에요. 현직자 검수 전이고, 자격·시험 요건은 기관 공고로 꼭 다시 확인하세요.</p>
+</div></section>
+
+<style>
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;padding-bottom:110px}
+.mj{background:var(--sf);border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;border-top:6px solid var(--mc)}
+.mj h3{font-size:21px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.mj h3 small{font-family:"Wanted Sans Variable",sans-serif;font-size:13px;font-weight:700;color:var(--mute)}
+.mj .jl{display:flex;flex-wrap:wrap;gap:6px}
+.mj .jl button{border:1.5px solid var(--ln);background:var(--bg);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:600;min-height:36px}
+.mj .jl button:hover{border-color:var(--ink)}
+.mj .pct{font-family:"Wanted Sans Variable";font-weight:900;font-size:20px;color:var(--ink)}
+</style>
+<section class="view" id="v-majors"><div class="wrap">
+  <div class="deckhead"><h1 id="majTitle">전공 도감</h1><span class="small">전공을 고르면 연결된 직무 카드로 바로 갈 수 있어요</span></div>
+  <div class="filters" id="mfilters" role="tablist"></div>
+  <div class="mgrid" id="mgrid"></div>
+</div></section>
+<div class="tray" id="tray" hidden><span id="trayTxt"></span><button class="btn" id="cmpBtn">비교하기</button><button class="btn" id="cmpClr" style="background:transparent;color:var(--bg)">비우기</button></div>
+
+<style>
+dialog{border:0;padding:0;border-radius:26px;width:min(860px,calc(100% - 24px));max-height:calc(100% - 24px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(10,10,20,.55);backdrop-filter:blur(4px)}
+dialog[open]{animation:pop .28s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{transform:translateY(30px) scale(.96);opacity:0}}
+.dh{position:relative;color:#fff;padding:28px clamp(20px,4vw,36px) 22px;overflow:hidden}
+.dh svg{position:absolute;inset:0;width:100%;height:100%}
+.dh img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.6)}
+.dh>*:not(svg):not(img){position:relative}
+.dh h2{font-size:clamp(30px,5vw,46px);margin:6px 0 8px}
+.dh p{margin:0;font-size:17px;max-width:40em}
+.db{padding:22px clamp(20px,4vw,36px) 28px;display:grid;gap:20px}
+.db h4{margin:0 0 6px;font-size:15px;color:var(--mute)}
+.day{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.day div{background:var(--sf);border-radius:14px;padding:10px 12px;font-size:15px;font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.box{border-radius:16px;padding:14px 16px;background:var(--sf)}
+.box.g{background:color-mix(in srgb,#12b584 14%,var(--bg))}
+.box.h{background:color-mix(in srgb,#ff5b3a 12%,var(--bg))}
+.box.sal{border-left:6px solid #e89a00}
+.box.sal a{color:var(--ink)}
+.box.aibox{border:2px solid var(--ln);background:var(--bg)}
+.ytl{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+.ytl a{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:12px;background:#ff0033;color:#fff;font-weight:700;text-decoration:none}
+.ytl a:hover{filter:brightness(1.1)}
+.basis{font-size:12px;font-weight:700;color:var(--mute);margin-left:6px}
+.subs{display:flex;flex-wrap:wrap;gap:6px}
+.subs span{border:1.5px solid var(--ln);border-radius:99px;padding:5px 12px;font-size:14px;font-weight:600}
+.da{display:flex;gap:8px;flex-wrap:wrap;position:sticky;bottom:0;background:var(--bg);padding:12px clamp(20px,4vw,36px);border-top:1px solid var(--ln)}
+.x{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.35);color:#fff;font-size:22px;z-index:2}
+.cmp{overflow-x:auto;padding:22px}
+.cmp table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+.cmp th,.cmp td{padding:10px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}
+.cmp th{width:7em;color:var(--mute);font-weight:600}
+@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<dialog id="dlg" aria-label="직무 카드"></dialog>
+<dialog id="cmpDlg" aria-label="직무 비교"></dialog>
+
+<style>
+.foot{border-top:1px solid var(--ln);padding-block:28px 40px;font-size:14px;color:var(--mute)}
+.foot a{color:var(--ink)}
+.foot p{margin:0 0 10px;max-width:80em}
+</style>
+<footer class="foot"><div class="wrap">
+  <p><b>전공·직무 구성 안내</b> — 이 페이지의 전공 66개와 직무 81개는 모든 학과·직업을 담은 목록이 아니에요. 전국 여러 대학에 공통으로 개설된 대표 전공과, 중·고등학생이 많이 관심 갖는 일반적인 대표 직무를 정리자가 골라 구성했어요. 공식 학과 분류(한국교육개발원 학과(전공) 분류)나 직업 분류 전체와 하나하나 대조한 것은 아니어서 빠진 학과나 직무가 있을 수 있어요. 예를 들어 치의예·한의예, 순수 음악·미술·무용, 신학, 지리, 조선해양·원자력, 해양·수산, 보건행정, 치위생·응급구조, 언어·작업치료, 부동산, 뷰티 계열 등은 아직 별도 카드가 없어요. 관심 있는 학과가 없으면 커리어넷 학과정보에서 찾아보세요.</p>
+  <p>흥미 유형은 홀랜드 RIASEC 모델을 바탕으로 새로 만든 문항이라 검증된 검사가 아니에요. 결과는 출발점으로만 쓰고, <a href="https://www.career.go.kr">커리어넷 직업흥미검사</a>도 함께 해 보세요.</p>
+  <p>고용 전망은 한국고용정보원 「2025~2035 정성적 일자리 전망」 보도를 참고했고, 근거가 없으면 “공식 전망 미확인”으로 표시했어요.</p>
+  <p>AI 영향은 2026년 12월까지 나온 연구를 바탕으로 한 예측이에요. “근거”는 그 직업을 직접 다룬 자료가 있는 경우, “추정”은 비슷한 직무 연구를 보고 정리한 판단이에요. 참고로 국내 분석(한국고용정보원 「고용이슈」 2026 여름호, 국회예산정책처 2026.9)은 지금까지의 청년 고용 감소를 AI 때문이라고 단정하기 어렵다고 봤어요. 참고 자료: 한국은행·IMF 「AI와 한국경제」(2025), 스탠퍼드 디지털경제연구소 「Canaries in the Coal Mine?」(2025, 2026 개정), 세계경제포럼 「Future of Jobs 2025」, 마이크로소프트 연구 「Working with AI」(2025).</p>
+</div></footer>
+
+<style>
+/* ═════════ 2026 리디자인 테마 (기존 스타일 위에 덮어씀) ═════════
+   TYPE   Wanted Sans Variable(제목 900·본문 400~600) + Galmuri11 픽셀(HUD 숫자·라벨 전용)
+   GROUND 라벤더 회색 + 도트 그리드 / 다크: 남색
+   SIGNATURE 카드 테두리의 홀로그램 포일(conic-gradient) — 나머지는 절제 */
+:root{--bg:light-dark(#f1f1f7,#0c0d16);--tile:light-dark(#ffffff,#161724);--ink:light-dark(#11111c,#f2f2f8);--mute:light-dark(#62647a,#9b9db3);--sf:light-dark(#f1f1f7,#1d1f2e);--ln:light-dark(#e2e2ec,#282a3c);
+ --R:#ff4f2e;--I:#3a5bff;--A:#ff3d8b;--S:#0fb57e;--E:#ffae00;--C:#00a6c7;
+ --foil:conic-gradient(from var(--ang,0deg),#ff4f2e,#ffae00,#0fb57e,#00a6c7,#3a5bff,#a24bff,#ff3d8b,#ff4f2e);
+ --r1:28px;--r2:20px;--r3:14px;--px:"Galmuri11",ui-monospace,monospace}
+@property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+body{font-family:"Wanted Sans Variable","Wanted Sans",system-ui,sans-serif;font-weight:450;letter-spacing:-.01em;background-color:var(--bg);background-image:radial-gradient(light-dark(#d6d6e4,#22243a) 1px,transparent 1.2px);background-size:22px 22px}
+h1,h2,h3,.disp{font-family:"Wanted Sans Variable",system-ui,sans-serif;font-weight:900;letter-spacing:-.045em;line-height:1.02}
+.px{font-family:var(--px);letter-spacing:0;font-weight:400}
+.btn{border-radius:999px;padding:14px 24px;font-weight:750;letter-spacing:-.02em;box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 6px 16px -6px rgba(17,17,28,.5)}
+.btn.ghost{background:var(--tile);box-shadow:0 0 0 1.5px var(--ln) inset}
+.btn:hover{transform:translateY(-2px)}
+.small{color:var(--mute)}
+/* 상단 바: 떠 있는 알약형 */
+.top{background:transparent;border:0;backdrop-filter:none;padding-top:12px}
+.top .wrap{background:color-mix(in srgb,var(--tile) 82%,transparent);backdrop-filter:blur(14px) saturate(1.4);border:1px solid var(--ln);border-radius:999px;min-height:58px;padding-inline:10px 8px;max-width:1180px}
+.logo{font-family:"Wanted Sans Variable";font-weight:900;font-size:19px;letter-spacing:-.04em;padding-left:8px}
+.logo i{width:12px;height:18px;border-radius:4px;transform:rotate(-8deg)}
+.logo i+i{margin-left:-4px;transform:rotate(4deg)}
+.nav{border-radius:999px;font-weight:650;padding:9px 14px}
+.nav[aria-current=page]{background:var(--ink);color:var(--bg)}
+.nav b{font-family:var(--px);font-weight:400}
+/* 첫 화면: 벤토 그리드 */
+.bento{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(110px,auto);gap:14px;padding-block:28px 56px}
+.tile{background:var(--tile);border:1px solid var(--ln);border-radius:var(--r1);padding:clamp(20px,3vw,32px);position:relative;overflow:hidden}
+.t-title{grid-column:span 4;grid-row:span 3;display:flex;flex-direction:column;justify-content:space-between;gap:24px}
+.t-title .kick{font-family:var(--px);font-size:13px;color:var(--mute)}
+.t-title h1{font-size:clamp(44px,6.6vw,92px)}
+.t-title h1 em{font-style:normal;background:linear-gradient(90deg,var(--R),var(--E) 30%,var(--S) 55%,var(--I) 80%,var(--A));-webkit-background-clip:text;background-clip:text;color:transparent}
+.t-title p{font-size:18px;color:var(--mute);max-width:32em;margin:0}
+.t-deck{grid-column:span 2;grid-row:span 3;background:var(--ink);border-color:transparent;min-height:340px}
+.t-deck .fan{position:absolute;inset:0;height:auto}
+.t-deck .tc{width:clamp(110px,11vw,150px);bottom:14%}
+.t-deck .hint{position:absolute;left:20px;top:18px;font-family:var(--px);font-size:12px;color:color-mix(in srgb,var(--bg) 70%,transparent)}
+.t-stat{grid-column:span 1;display:flex;flex-direction:column;justify-content:space-between}
+.t-stat b{font-family:var(--px);font-weight:400;font-size:clamp(34px,3.4vw,48px);line-height:1}
+.t-stat span{font-weight:650;color:var(--mute)}
+.t-steps{grid-column:span 3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:16px}
+.step{border-radius:var(--r2);background:var(--sf);padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.step .n{font-family:var(--px);font-size:12px;color:var(--mute)}
+.step b{font-size:17px;letter-spacing:-.03em}
+.step span{font-size:14px;color:var(--mute);line-height:1.4}
+@media(max-width:900px){.bento{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:auto}.t-title,.t-deck,.t-steps{grid-column:span 3}.t-title{grid-row:auto}.t-deck{grid-row:auto;min-height:300px}.t-stat{grid-column:span 1;padding:16px;gap:10px}.t-steps{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.top .wrap{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;border-radius:22px}.top .wrap::-webkit-scrollbar{display:none}.logo{font-size:16px;flex:none}.nav{flex:none;padding:8px 10px;font-size:14px}}
+.tc{border-radius:18px;box-shadow:0 18px 40px -12px rgba(0,0,0,.55)}
+.tc .L,.tc .N{font-family:"Wanted Sans Variable";font-weight:900;letter-spacing:-.05em}
+.tc .K{font-family:var(--px);font-size:11px}
+/* 설문 HUD */
+.quiz{padding-top:18px}
+.meters{background:var(--tile);border:1px solid var(--ln);border-radius:var(--r2);padding:10px}
+.mt{border-radius:12px;background:var(--sf)}
+.mt span{font-family:var(--px);font-size:11px;font-weight:400}
+.prog{font-family:var(--px);font-weight:400;font-size:13px;margin-top:14px}
+.bar{height:12px;border-radius:999px;background:var(--tile);border:1px solid var(--ln);padding:2px}
+.bar i{background:repeating-linear-gradient(90deg,var(--ink) 0 10px,color-mix(in srgb,var(--ink) 75%,transparent) 10px 12px);border-radius:999px}
+.qcard{border-radius:var(--r1);min-height:250px;box-shadow:0 24px 50px -24px rgba(17,17,28,.6);isolation:isolate}
+.qcard::after{content:"";position:absolute;inset:0;z-index:-1;opacity:.18;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.qcard .qn{font-family:var(--px);font-weight:400;font-size:12px;opacity:.9}
+.qcard h2{font-size:clamp(28px,4.4vw,44px)}
+.qcard .deco{font-family:"Wanted Sans Variable";font-weight:900;letter-spacing:-.06em}
+.op,.pc,.chip{border-radius:var(--r2);background:var(--tile);border:1.5px solid var(--ln);font-weight:650}
+.chip{border-radius:999px}
+.op:hover,.pc:hover{border-color:var(--ink);transform:translateY(-3px)}
+.op.sel,.pc.sel,.chip.sel{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.op.sel .dot{background:var(--bg)}
+.pc b{font-family:var(--px);font-weight:400;font-size:12px}
+/* 직무·전공 카드: 홀로그램 포일 테두리 */
+.deckhead h1{font-size:clamp(36px,5vw,60px)}
+.jc{background:var(--tile);border-radius:var(--r1);border:1px solid var(--ln);padding:6px;box-shadow:0 1px 0 var(--ln)}
+.jc .art{border-radius:calc(var(--r1) - 6px)}
+.jc::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:2px;background:var(--foil);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .25s;pointer-events:none}
+.jc:hover{transform:translateY(-6px) rotate(-.4deg);box-shadow:0 22px 40px -18px rgba(17,17,28,.45)}
+.jc:hover::before{opacity:1;animation:spin 3s linear infinite}
+@keyframes spin{to{--ang:360deg}}
+.jb{padding:14px 12px 12px}
+.jb h3{font-size:21px}
+.art .gl{font-family:var(--px);font-size:11px;font-weight:400;background:rgba(0,0,0,.35);backdrop-filter:blur(6px);padding:4px 8px;border-radius:999px;bottom:12px;left:12px}
+.match{font-family:var(--px);font-weight:400;font-size:12px;border-radius:999px;background:var(--ink);color:var(--bg)}
+.tg{border-radius:999px;font-weight:700;padding:3px 9px}
+.ol,.ai{border-radius:999px;padding:3px 9px}
+.heart{top:14px;right:14px}
+.mj{background:var(--tile);border:1px solid var(--ln);border-top:0;border-radius:var(--r1);box-shadow:inset 0 6px 0 var(--mc)}
+.mj .pct{font-family:var(--px);font-weight:400}
+.mj .jl button{border-radius:999px}
+/* 결과 카드: 상시 포일 */
+.rcard{border-radius:32px}
+.rcard::after{inset:10px;border-radius:24px;border-width:2px}
+.rc{position:relative}
+.rc::before{content:"";position:absolute;inset:-6px;max-width:432px;margin:0 auto;border-radius:38px;background:var(--foil);filter:blur(18px);opacity:.55;animation:spin 6s linear infinite;z-index:-1}
+.rcard .code{font-family:"Wanted Sans Variable";font-weight:900;letter-spacing:-.07em}
+.rcard>div:first-child span{font-family:var(--px);font-weight:400;font-size:12px}
+.radar text{font-family:"Wanted Sans Variable";font-weight:800}
+.row{font-weight:700}.row .v{font-family:var(--px);font-weight:400}
+.res>div:last-child{background:var(--tile);border:1px solid var(--ln);border-radius:var(--r1);padding:clamp(18px,3vw,28px)}
+.note{background:var(--sf);border-radius:var(--r2)}
+.gchip{border-radius:999px}
+/* 상세 창 */
+dialog{border-radius:32px}
+.dh{border-radius:0}
+.box{border-radius:var(--r2)}
+.day div{border-radius:var(--r3)}
+.subs span{border-radius:999px}
+.tray{border-radius:999px}
+.foot{background:var(--tile);border-top:1px solid var(--ln)}
+@media (prefers-reduced-motion:reduce){.jc:hover::before,.rc::before{animation:none}}
+</style>
+<style>
+/* ── 직무 상세 창 리디자인: 섹션 제목(색 막대+굵은 제목) / 내용 카드(라벨-값 행) ── */
+dialog#dlg{width:min(900px,calc(100% - 24px));background:var(--bg)}
+#dlg .dh{padding:30px clamp(20px,4vw,40px) 26px}
+#dlg .dg{font-family:var(--px);font-size:12px;background:rgba(0,0,0,.28);padding:4px 10px;border-radius:999px;display:inline-block}
+#dlg .dh h2{font-size:clamp(34px,5.4vw,52px);margin:10px 0 8px}
+#dlg .glance{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));background:var(--tile);border-bottom:1px solid var(--ln)}
+#dlg .gl1+.gl1{box-shadow:inset 1px 0 0 var(--ln)}
+#dlg .gl1{background:var(--tile);padding:14px clamp(16px,3vw,24px);display:flex;flex-direction:column;gap:4px}
+#dlg .gl1 span{font-size:13px;font-weight:650;color:var(--mute)}
+#dlg .gl1 b{font-size:17px;font-weight:800;letter-spacing:-.02em}
+#dlg .gl1 b.px{font-size:26px;font-weight:400}
+#dlg .gl1 em{font-style:normal;font-size:13px;font-weight:700;color:var(--mute)}
+#dlg .gl1 i.px{font-style:normal;letter-spacing:1px}
+#dlg .db{padding:26px clamp(16px,3.5vw,36px) 30px;display:grid;gap:30px}
+#dlg .ds{display:grid;gap:12px}
+#dlg .dt{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 10px;font-size:22px;font-weight:850;letter-spacing:-.035em;line-height:1.2}
+#dlg .dt i{align-self:stretch;width:6px;border-radius:3px;flex:none}
+#dlg .dt small{font-size:13px;font-weight:600;color:var(--mute);letter-spacing:0}
+#dlg .kv{background:var(--tile);border:1px solid var(--ln);border-radius:var(--r2);overflow:hidden}
+#dlg .kr{display:grid;grid-template-columns:130px minmax(0,1fr);gap:16px;padding:14px 18px;border-top:1px solid var(--ln)}
+#dlg .kr:first-child{border-top:0}
+#dlg .kk{font-size:14px;font-weight:750;color:var(--mute);padding-top:2px}
+#dlg .vv{font-size:16px;line-height:1.6;color:var(--ink)}
+#dlg .card2{background:var(--tile);border:1px solid var(--ln);border-radius:var(--r2);padding:16px 18px}
+#dlg h4{margin:0 0 10px;font-size:15px;font-weight:800;color:var(--ink);letter-spacing:-.02em}
+#dlg .tl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;counter-reset:t}
+#dlg .tl li{counter-increment:t;background:var(--sf);border-radius:var(--r3);padding:12px 14px;font-weight:650;font-size:15px;display:flex;flex-direction:column;gap:4px}
+#dlg .tl li::before{content:counter(t);font-family:var(--px);font-size:12px;color:var(--mute)}
+#dlg .pane{border-radius:var(--r2);padding:16px 18px;border:1px solid var(--ln);background:var(--tile)}
+#dlg .pane.g{border-top:5px solid #0fb57e}
+#dlg .pane.h{border-top:5px solid #ff4f2e}
+#dlg .pane p{margin:0;font-size:16px;line-height:1.6}
+#dlg .pane ul{margin:0;padding-left:18px;font-size:16px;line-height:1.7}
+#dlg .todo{margin:0;font-size:17px;font-weight:650;line-height:1.5}
+#dlg .basis{font-size:12px;font-weight:700;color:var(--mute);margin-left:4px}
+#dlg .da{background:color-mix(in srgb,var(--tile) 92%,transparent);backdrop-filter:blur(10px)}
+@media(max-width:600px){#dlg .kr{grid-template-columns:minmax(0,1fr);gap:4px}#dlg .dt{font-size:20px}#dlg .tl{grid-template-columns:repeat(2,minmax(0,1fr))}#dlg .da{flex-wrap:nowrap;gap:6px;padding:10px 12px}#dlg .da .btn{padding:10px 14px;min-height:44px;font-size:14px;flex:none}}
+</style>
+<script>
+{
+/* ───────────────────── 1. 흥미 유형(RIASEC) 정의 ───────────────────── */
+const TY={R:{k:'현실',n:'손끝 메이커',d:'직접 만들고 고치고 움직이는 게 좋은 사람'},I:{k:'탐구',n:'호기심 탐험가',d:'“왜?”를 끝까지 파고드는 사람'},A:{k:'예술',n:'아이디어 아티스트',d:'나만의 방식으로 표현하고 만드는 사람'},S:{k:'사회',n:'따뜻한 조력자',d:'사람을 돕고 가르치는 데서 힘이 나는 사람'},E:{k:'진취',n:'앞장서는 리더',d:'목표를 정하고 사람들을 이끄는 사람'},C:{k:'관습',n:'꼼꼼한 설계자',d:'정리하고 계획해서 정확하게 해내는 사람'}};
+const ORD='RIASEC';
+
+/* ───────────────────── 2. 설문 문항 ─────────────────────
+   Q  : 5점 척도 30문항(유형별 5개, R→I→A→S→E→C 순으로 돌아가며 배치)
+   FC : 양자택일 15문항(6개 유형의 모든 짝을 한 번씩 비교) — “다 좋아요”로 점수가 평평해지는 것을 막는 핵심 문항
+   BQ : 보조 5문항(좋아하는 과목, 동아리, 일하는 대상, 공부 성향 등) — 직무·전공 일치도 보정에 사용 */
+const QT={
+ R:['고장 난 물건이 있으면 직접 뜯어서 고쳐 보고 싶다.','레고·프라모델처럼 손으로 조립하는 게 재밌다.','새 기계나 가전제품은 설명서 없이도 금방 다룬다.','요리, 만들기, 공예처럼 손으로 결과물을 만드는 게 좋다.','자전거, 자동차, 드론 같은 탈것이나 장비에 관심이 많다.'],
+ I:['궁금한 게 생기면 검색해서 끝까지 찾아본다.','과학 실험 영상이나 다큐멘터리를 재미있게 본다.','어려운 수학 문제나 퍼즐을 풀고 나면 뿌듯하다.','게임을 하면 공략법이나 숨은 규칙을 분석하는 게 재밌다.','실험이나 예상이 빗나가면 왜 그런지 알아내고 싶다.'],
+ A:['노트나 교과서 빈칸에 그림을 자주 그린다.','사진이나 영상을 찍고 꾸미거나 편집하는 게 좋다.','이야기, 웹툰, 노래 가사 같은 걸 직접 만들어 보고 싶다.','음악을 들으면 따라 부르거나 연주하거나 춤추고 싶어진다.','정해진 방법보다 새로운 방법을 시도해 보는 게 좋다.'],
+ S:['친구가 고민을 털어놓으면 끝까지 들어 준다.','동생이나 친구에게 모르는 걸 알려 주는 게 즐겁다.','봉사활동을 하고 나면 기분이 좋다.','다툰 친구들 사이에서 화해를 도와준 적이 있다.','아픈 사람이나 동물을 보면 돌봐 주고 싶다.'],
+ E:['모둠 활동을 하면 자연스럽게 내가 앞장서게 된다.','학급 회의에서 내 의견을 말하고 친구들을 설득하는 게 좋다.','중고거래나 벼룩시장에서 물건을 팔아 보는 게 재밌다.','학교 축제나 행사를 직접 기획해 보고 싶다.','새로운 아이디어로 돈을 벌 방법을 상상해 본다.'],
+ C:['용돈을 어디에 썼는지 기록해 두는 편이다.','시험 기간에는 계획표를 세우고 그대로 지키려고 한다.','숙제나 준비물은 미리미리 챙기는 편이다.','자료를 표나 엑셀로 깔끔하게 정리하는 게 재밌다.','글이나 숫자에서 틀린 부분을 잘 찾아낸다.']};
+const Q=[];for(let r=0;r<5;r++)for(const k of ORD)Q.push([QT[k][r],k]);
+const OPT=['전혀 아니다','별로 아니다','보통이다','조금 그렇다','정말 그렇다'];
+// [상황, 선택지1, 유형1, 선택지2, 유형2]
+const FC=[
+['새 로봇 키트를 선물 받았다','설명서 없이 일단 조립해서 움직여 본다','R','어떤 원리로 움직이는지 먼저 알아본다','I'],
+['동아리 부스를 준비한다','부스 구조물과 소품을 직접 만든다','R','부스 포스터와 콘셉트를 디자인한다','A'],
+['봉사활동을 하나 고른다면','복지관 고장 난 시설을 고치고 짐을 나른다','R','아이들 공부를 봐 준다','S'],
+['친구들과 캠핑을 간다','텐트 치고 장비를 세팅한다','R','일정을 짜고 역할을 나눠 지휘한다','E'],
+['방 정리를 하는 날','선반을 직접 달고 가구 위치를 바꾼다','R','물건을 종류별로 나누고 라벨을 붙인다','C'],
+['수행평가 방식을 고를 수 있다면','실험·조사로 답을 찾는 보고서','I','영상·그림으로 표현하는 작품','A'],
+['탐구 주제를 하나 고른다면','인공지능은 어떻게 학습할까','I','친구 관계 고민은 어떻게 풀까','S'],
+['학교 축제 먹거리 부스에서','어떤 메뉴가 잘 팔렸는지 데이터를 분석한다','I','부스 대표로 손님을 모으고 홍보한다','E'],
+['어려운 수학 문제를 만났다','새로운 풀이 방법을 찾아내는 게 좋다','I','풀이를 실수 없이 깔끔하게 정리하는 게 좋다','C'],
+['학교 행사에서 맡고 싶은 일','무대 공연이나 행사 영상 만들기','A','신입생 안내 도우미','S'],
+['친구들과 유튜브 채널을 만든다','콘텐츠를 직접 찍고 만드는 사람','A','구독자 늘리는 전략과 협찬을 맡는 사람','E'],
+['다이어리를 쓴다면','자유롭게 꾸미고 그림을 그린다','A','일정과 할 일을 빠짐없이 기록한다','C'],
+['반에서 맡고 싶은 역할','친구들 이야기를 들어 주고 챙기는 역할','S','앞에서 결정하고 이끄는 역할','E'],
+['도서부에 들어갔다','책 추천하고 독서 모임을 진행한다','S','대출 기록을 관리하고 책을 정리한다','C'],
+['수학여행 준비를 맡았다','갈 곳을 정하고 친구들을 설득한다','E','예산과 시간표를 꼼꼼하게 짠다','C']];
+const BQ=[
+ {id:'b1',q:'가장 좋아하는 과목 2개를 골라 주세요.',multi:2,o:['국어','수학','영어','사회','과학','정보','체육','음악·미술','기술·가정']},
+ {id:'b2',q:'동아리를 하나 고른다면?',o:[['로봇·목공','R'],['과학탐구·코딩','I'],['밴드·미술·영상','A'],['또래상담·봉사','S'],['학생회·창업','E'],['도서·신문 편집','C']]}];
+/* 2단계 직무 판단 문항 — 직무 속성(ATTR)과 1:1로 연결된다.
+   1단계 결과 상위 후보들을 가장 잘 갈라 주는 질문부터 적응형으로 최대 DMAX개 출제한다.
+   o: [보기 문구, 답 코드]. 답 코드 '*'는 “상관없어요”로, 점수 계산에서 빠진다. */
+const DQ={
+ w:{q:'일하면서 주로 다루고 싶은 건?',o:[['사람 — 만나고 돕고 설득하기','P'],['물건·기계 — 만들고 고치고 다루기','T'],['숫자·자료 — 정리하고 분석하기','D'],['아이디어 — 기획하고 표현하기','I'],['상관없어요','*']]},
+ pl:{q:'어디서 일하는 모습이 더 끌려요?',o:[['사무실·연구실','O'],['현장·공장·야외','F'],['병원·학교처럼 사람을 만나는 곳','H'],['작업실·스튜디오·주방','S'],['상관없어요','*']]},
+ m:{q:'둘 중 더 자신 있는 공부는?',o:[['수학·과학 쪽','M'],['국어·사회·영어 쪽','L'],['비슷해요','*']]},
+ edu:{q:'원하는 일을 위해 대학 졸업 뒤에도 2~4년 더 공부(대학원·6년제·긴 시험 준비)할 수 있어요?',o:[['할 수 있어요','Y'],['되도록 빨리 일을 시작하고 싶어요','N'],['아직 모르겠어요','*']]},
+ lic:{q:'어려운 국가시험이나 자격시험을 통과해야 하는 직업도 괜찮아요?',o:[['괜찮아요, 도전할래요','Y'],['되도록 피하고 싶어요','N'],['모르겠어요','*']]},
+ sh:{q:'밤 근무, 교대 근무, 주말 근무가 있어도 괜찮아요?',o:[['괜찮아요','Y'],['되도록 피하고 싶어요','N'],['모르겠어요','*']]},
+ st:{q:'둘 중 더 끌리는 일은?',o:[['안정적이고 오래 다닐 수 있는 일','A'],['불안정해도 내 실력으로 도전하는 일','C'],['둘 다 괜찮아요','*']]},
+ ai:{q:'AI 때문에 앞으로 일하는 방식이나 일자리가 크게 바뀔 수 있는 직업도 괜찮아요?',o:[['괜찮아요, 바뀌는 대로 배우면 돼요','Y'],['되도록 덜 흔들리는 직업이 좋아요','N'],['모르겠어요','*']]}};
+const DMAX=6,POOL=20;
+// 1단계 문항 순서: 척도 2개 → 양자택일 1개를 반복(45), 그다음 과목·동아리 2개. 2단계 문항은 1단계가 끝난 뒤 하나씩 붙는다.
+const SEQ1=[];for(let k=0;k<FC.length;k++)SEQ1.push(['L',2*k],['L',2*k+1],['F',k]);BQ.forEach((_,i)=>SEQ1.push(['B',i]));
+let SEQ=[...SEQ1];
+const TOTAL=SEQ1.length+DMAX;
+
+/* ───────────────────── 3. 직무군(15개)과 고교 연계 과목 ───────────────────── */
+const G=[
+{n:'소프트웨어·AI·데이터',c:'#2f66ff',g2:'미적분Ⅰ, 확률과 통계, 물리학, 정보',g3:'기하, 미적분Ⅱ, 인공지능 수학, 인공지능 기초, 데이터 과학, 역학과 에너지 또는 전자기와 양자',u:'공대·자연계: 기하·미적분Ⅱ + 과학 진로선택 3과목 이상(서울대·연세대 2028)'},
+{n:'정보보안·클라우드',c:'#00a3c4',g2:'미적분Ⅰ, 확률과 통계, 물리학, 정보',g3:'인공지능 기초, 데이터 과학, 소프트웨어와 생활, 기하·미적분Ⅱ(공대 진학 시), 법과 사회(선택)',u:'공대 소속 학과는 위와 같음. 정보보호학과는 대학별 확인'},
+{n:'반도체·전자·전기',c:'#6b4dff',g2:'미적분Ⅰ, 물리학, 화학',g3:'기하, 미적분Ⅱ, 전자기와 양자, 역학과 에너지, 물질과 에너지',u:'기하·미적분Ⅱ + 물리 계열 진로선택 중심'},
+{n:'기계·로봇·모빌리티·항공',c:'#ff5b3a',g2:'미적분Ⅰ, 물리학, 정보, 기술·가정',g3:'기하, 미적분Ⅱ, 역학과 에너지, 전자기와 양자, 로봇과 공학세계, 창의 공학 설계',u:'기하·미적분Ⅱ + 물리 계열 진로선택 중심'},
+{n:'화학·소재·에너지·환경',c:'#0f9a6a',g2:'미적분Ⅰ, 화학, 물리학',g3:'기하, 미적분Ⅱ, 물질과 에너지, 화학 반응의 세계, 기후변화와 환경생태, 기후변화와 지속가능한 세계',u:'기하·미적분Ⅱ + 화학 계열 진로선택 중심'},
+{n:'건축·토목·도시',c:'#c46f12',g2:'미적분Ⅰ, 물리학, 지구과학, 미술',g3:'기하, 미적분Ⅱ, 역학과 에너지, 지구시스템과학, 도시의 미래 탐구, 미술 창작',u:'건축공학·토목은 공대 기준. 건축학(설계)은 대학별 확인'},
+{n:'의료·보건',c:'#e8365d',g2:'미적분Ⅰ, 확률과 통계, 생명과학, 화학',g3:'세포와 물질대사, 생물의 유전, 물질과 에너지 또는 화학 반응의 세계, 기하, 미적분Ⅱ, 보건, 인간과 심리',u:'서울대 의예: 기하·미적분Ⅱ 모두, 생명과학 우선, 진로선택 3과목 이상(세포와 물질대사·생물의 유전 포함). 간호: 기하 또는 미적분Ⅱ'},
+{n:'바이오·생명·식품·농업',c:'#3aa83f',g2:'미적분Ⅰ, 확률과 통계, 생명과학, 화학',g3:'세포와 물질대사, 생물의 유전, 화학 반응의 세계, 미적분Ⅱ, 데이터 과학',u:'자연계 기준 + 생명·화학 진로선택'},
+{n:'경영·경제·금융·무역',c:'#e89a00',g2:'확률과 통계, 미적분Ⅰ, 사회와 문화, 영어Ⅱ',g3:'경제, 금융과 경제생활, 경제 수학, 실용 통계, 데이터 과학',u:'인문계는 대체로 미지정. 경제·통계 성격 학과는 미적분Ⅰ·확률과 통계를 권장하는 대학이 많음. 서울대 경영 등은 제2외국어/한문 1과목 이상'},
+{n:'법·행정·외교·안전',c:'#3c4a6b',g2:'사회와 문화, 현대사회와 윤리, 세계사, 독서와 작문',g3:'정치, 법과 사회, 윤리와 사상, 국제 관계의 이해, 사회문제 탐구, 논리와 사고',u:'서울대 인문·사회과학 등: 제2외국어/한문 1과목 이상. 소방·경찰·군은 체력 기준이 따로 있음'},
+{n:'교육·상담·복지·스포츠',c:'#12b584',g2:'사회와 문화, 현대사회와 윤리, 체육',g3:'교육의 이해, 인간과 심리, 사회문제 탐구, 아동발달과 부모, 스포츠 과학 또는 운동과 건강',u:'사범대는 가르칠 교과 기준(예: 수학교육과는 자연계 권장 적용). 교대는 교과 고른 이수가 중요'},
+{n:'미디어·콘텐츠·디자인',c:'#ff3d9a',g2:'문학, 미술 또는 음악, 정보',g3:'문학과 영상, 매체 의사소통, 미술과 매체, 음악과 미디어, 미디어 영어, 소프트웨어와 생활',u:'예체능은 권장과목 미제시가 많고 실기 비중이 큼. 대학별 확인'},
+{n:'인문·언어·출판',c:'#a8458f',g2:'문학, 독서와 작문, 영어Ⅱ, 세계사, 제2외국어',g3:'주제 탐구 독서, 문학과 영상, 영미 문학 읽기, 심화 영어, 인문학과 윤리, 제2외국어 진로선택',u:'서울대 인문대 등: 제2외국어/한문 1과목 이상 권장'},
+{n:'자연과학·수학',c:'#2d7d9a',g2:'미적분Ⅰ, 확률과 통계, 물리학·화학·생명과학·지구과학 중 2~3과목',g3:'기하, 미적분Ⅱ, 인공지능 수학, 수학과제 탐구, 역학과 에너지, 전자기와 양자, 지구시스템과학, 행성우주과학',u:'자연계: 기하·미적분Ⅱ + 해당 과학 진로선택'},
+{n:'관광·항공·서비스',c:'#e2712b',g2:'영어Ⅱ, 사회와 문화, 제2외국어, 물리학(조종 희망 시)',g3:'영어 발표와 토론, 실생활 영어 회화, 여행지리, 세계 문화와 영어, 생활과학 탐구(조리), 역학과 에너지(조종 희망 시)',u:'항공운항(조종)은 수학·물리와 신체검사 기준을 보는 대학이 있음. 대학별 확인'}];
+
+/* ───────────────────── 4. 전망·AI 영향 표기 ───────────────────── */
+const OL={up:'증가',up2:'다소 증가',keep:'현 상태 유지',dn:'다소 감소',down:'수요 축소 가능',ext:'증가 쪽 (해외·산업 자료)',ext2:'감소 쪽 (해외 자료)',old:'증가 (2019 자료)',na:'공식 전망 미확인'};
+const AIL={low:'AI 영향 작음',aug:'AI가 일을 도움',shift:'일하는 방식 크게 바뀜',risk:'인력 축소 우려'};
+// 직무별 AI 영향(2026년 기준 예측): [등급, 설명, 'r'=근거 자료 있음 / 'j'=추정]
+const AI={
+'백엔드 개발자':['shift','코드 작성 AI로 단순 구현은 빠르게 자동화되는 중. 미국에서는 2022년 말 이후 22~25세 개발자 고용이 약 20% 줄었다는 분석이 있다(스탠퍼드). 설계·검증을 하는 경력자 수요는 유지돼, 신입 문턱이 높아지는 추세','r'],
+'프론트엔드·앱 개발자':['shift','화면 코드를 AI가 바로 만들어 주는 도구가 확산. 개발 직군 신입 채용 감소 신호와 같은 흐름이라, 사용자 경험과 설계 역량이 차별점이 될 것','j'],
+'AI 엔지니어':['aug','AI를 만드는 쪽이라 가장 빠르게 성장하는 직업으로 꼽힌다(세계경제포럼 2025). 다만 도구가 몇 달 단위로 바뀌어 계속 배워야 한다','r'],
+'데이터 분석가':['shift','단순 집계와 보고서는 AI가 대신하는 중. 고용정보원은 데이터 분석을 생성형 AI 노출이 큰 직무로 분류했다. 질문을 정하고 결과를 해석하는 능력이 핵심','r'],
+'보안관제·침해대응 전문가':['aug','AI가 경보 분류를 돕지만 AI를 이용한 공격도 늘어 보안 수요는 증가 쪽(세계경제포럼: 보안 관리 전문가는 성장 직업)','r'],
+'모의해킹 전문가':['aug','AI 취약점 탐색 도구가 일을 빠르게 하고, AI 시스템 자체를 점검하는 새 일감이 생기는 중','j'],
+'클라우드 엔지니어':['aug','AI 서비스가 늘수록 서버·인프라 수요도 커진다. 반복 운영 작업은 자동화','j'],
+'네트워크 엔지니어':['low','장비 설치·현장 대응이 많아 대체 가능성은 낮은 편. 장애 분석에 AI 도구 활용','j'],
+'반도체 공정 엔지니어':['aug','AI 반도체 수요가 산업을 키우는 쪽. 수율 분석에 AI 활용이 늘지만 공정 책임은 사람','j'],
+'반도체 회로설계 엔지니어':['aug','AI 설계 자동화 도구가 확산되지만, AI 칩 수요 증가로 설계 인력 수요는 큰 편','j'],
+'임베디드 개발자':['aug','기기 안 프로그램은 하드웨어와 함께 검증해야 해 AI 대체가 더딘 편. 코드 작성 보조는 확산','j'],
+'전기 엔지니어':['low','현장·안전 책임이 큰 일이라 대체 가능성 낮음. AI 데이터센터 전력 설비 수요는 늘어나는 쪽','j'],
+'기계설계 엔지니어':['aug','AI가 설계안과 해석을 빠르게 돕지만, 실제 시험과 판단은 사람이 한다','j'],
+'로봇·자동화 엔지니어':['aug','AI와 로봇이 결합하면서 공장·물류 자동화 수요가 커지는 쪽','j'],
+'자동차·전기차 엔지니어':['aug','자율주행·소프트웨어 중심 차량으로 바뀌며 SW·AI 역량이 중요해진다','j'],
+'산업안전관리자':['low','현장 점검과 사람 설득이 핵심이라 영향 작음. 영상 AI가 위험 감지를 보조','j'],
+'화학공정 엔지니어':['shift','한국은행(2023)은 화학공학 기술자를 AI 노출지수 상위 직업으로 꼽았다. 공정 최적화는 AI가 돕고, 현장 안전과 책임은 사람','r'],
+'배터리·소재 연구원':['aug','AI 소재 탐색으로 실험 후보를 줄여 연구 속도가 빨라지는 중','j'],
+'신재생에너지 엔지니어':['low','설비 설치·유지가 많아 대체 가능성 낮음. 발전량 예측에 AI 활용','j'],
+'환경 엔지니어':['aug','측정 데이터 분석과 보고서 작성은 AI가 돕고, 현장 측정과 규정 대응은 사람','j'],
+'건축설계사':['shift','설계안 생성 AI로 초기 디자인 작업 방식이 바뀌는 중. 법규 검토·건축주 조율·현장 책임은 사람','j'],
+'건설 현장관리자':['low','한국은행·IMF(2025)는 건설 관련 직종을 AI 대체 가능성이 작은 쪽으로 분류했다','r'],
+'토목 엔지니어':['aug','구조 계산과 도면 작업은 AI가 돕고 현장 판단은 사람. 대체 가능성은 낮은 편','j'],
+'도시계획가':['aug','데이터·지도 분석은 AI로 빨라지고, 주민 의견 조율은 사람의 몫','j'],
+'의사':['aug','한국은행·IMF(2025)는 의사를 AI 노출은 높지만 대체가 어려워 생산성 혜택을 볼 직업으로 분류했다. 진단 보조 AI는 빠르게 확산 중','r'],
+'약사':['shift','조제 자동화와 처방 검토 AI가 확산 중. 복약 상담과 관리 역할이 더 중요해질 것','j'],
+'간호사':['low','대면 돌봄이라 AI 영향이 작고, 고령화로 연 2.7% 증가 전망(고용정보원). 기록·모니터링 업무는 AI가 덜어 준다','r'],
+'물리치료사':['low','몸을 직접 다루는 치료라 영향 작음. 연 2.6% 증가 전망(고용정보원)','r'],
+'바이오 연구원':['aug','AI 단백질 구조 예측 연구가 2024년 노벨화학상을 받을 만큼 연구 방식이 바뀌는 중. 실험 설계와 검증 능력은 계속 필요','r'],
+'제약 품질관리 담당':['aug','문서·데이터 검토는 AI가 돕지만 규정상 사람의 확인과 책임이 필요','j'],
+'식품 연구원':['aug','배합 설계와 소비자 데이터 분석에 AI 활용. 맛 평가는 사람','j'],
+'수의사':['low','동물을 직접 진찰·치료해 대체 가능성 낮음. 영상 판독 보조 AI 확산','j'],
+'디지털 마케터':['risk','광고 문구·이미지·성과 분석을 AI가 빠르게 처리해 적은 인원으로 운영하는 추세. 고용정보원은 상품 기획을 AI 노출이 큰 직무로 분류했다. 신입 자리 축소 우려','j'],
+'회계사':['shift','회계·감사는 AI 노출이 큰 직무로 꼽힌다(스탠퍼드, 세계경제포럼). 반면 국내 전망은 연 1.8% 증가(고용정보원). 단순 검토는 줄고 판단·자문 중심으로 이동','r'],
+'서비스 기획자(PM)':['shift','기획서와 시안을 AI로 빠르게 만들 수 있게 돼 한 사람이 맡는 범위가 넓어지는 중. 고용정보원은 상품 기획을 AI 노출이 큰 직무로 분류했다','r'],
+'물류·SCM 담당':['aug','수요 예측과 재고 최적화에 AI가 쓰이고, 돌발 상황 조율은 사람','j'],
+'변호사':['shift','판례·문서 검토를 AI가 빠르게 처리. 한국은행·IMF(2025)는 법률 사무 종사자를 대체 가능성이 큰 쪽으로 분류했다. 변호사 자체는 남지만 신입이 하던 조사 업무는 줄 수 있다','r'],
+'변리사':['shift','특허 검색과 명세서 초안을 AI가 돕는 중. 기술 이해와 법적 판단은 사람','j'],
+'행정 공무원':['shift','인원은 현 상태 유지 전망이지만, 단순 행정에서 시스템 운영·프로세스 관리로 일의 중심이 바뀔 것(고용정보원)','r'],
+'경찰관':['low','현장 대응이 중심이라 대체 가능성 낮음. 사이버 범죄·AI 악용 범죄 수사 수요는 증가','j'],
+'중·고등학교 교사':['aug','마이크로소프트 연구에서 교육 업무는 AI 활용도가 높은 쪽. 그래도 수요 감소의 주원인은 AI보다 저출산(고용정보원)','r'],
+'상담사':['aug','AI 상담 앱이 늘지만 사람의 공감이 핵심. 임상심리사는 수요 증가 전망(고용정보원)','r'],
+'사회복지사':['low','대면 지원이 중심이라 영향 작음. 서류·사례 관리는 AI가 덜어 준다','j'],
+'운동처방·재활 트레이너':['low','몸을 직접 지도해 영향 작음. AI 운동 앱과는 경쟁 관계','j'],
+'영상 PD·편집자':['shift','영상 생성·자동 편집 AI로 편집 작업이 빠르게 바뀌는 중. 고용정보원은 영상 편집 기사를 증가로 봤지만, 기획·연출 역량 없이는 경쟁이 어려워질 것','r'],
+'UX/UI 디자이너':['shift','화면 시안 생성 AI가 확산. 고용정보원은 생성형 AI로 디자인 일부 영역이 축소될 것으로 봤다. 사용자 조사와 설계 능력이 차별점','r'],
+'게임 기획자':['shift','기획서 작성과 밸런스 시뮬레이션에 AI 활용 확대. 재미를 설계하는 판단은 사람','j'],
+'광고 기획자':['shift','시안과 카피 초안을 AI가 빠르게 만들어 제작 인력 구조가 바뀌는 중','j'],
+'경영기획·전략 담당':['shift','보고서·시장 분석 초안은 AI가 대신하는 중. 한국은행·IMF(2025)는 기업 고위 임원을 AI 혜택 쪽으로 분류했다. 판단과 의사결정 경험이 경쟁력','r'],
+'인사(HR) 담당':['shift','서류 검토·채용 공고·교육 콘텐츠에 AI 도입이 늘어 단순 업무는 축소','j'],
+'은행원·기업금융':['risk','창구 업무는 디지털·AI로 줄어드는 중(고용정보원: 창구 사무원 연 -1.6%, 세계경제포럼: 은행 창구 직원은 가장 빠르게 줄어드는 직업 상위). 기업금융·자산관리·디지털 금융 쪽은 유지','r'],
+'증권 애널리스트':['shift','보고서 초안과 데이터 분석은 AI로 빨라졌다. 한국은행·IMF(2025)는 금융 전문가를 혜택 쪽으로 분류. 독자적인 판단력이 차별점','r'],
+'경제연구원·이코노미스트':['shift','데이터 수집·분석 자동화로 연구 속도가 빨라지는 중. 해석과 정책 판단은 사람','j'],
+'보험계리사':['shift','계산과 모델링은 AI·자동화가 돕고, 규정 해석과 책임은 자격자에게 남는다','j'],
+'세무사':['shift','단순 신고 대행은 자동화되는 중. 그래도 국내 전망은 연 1.5% 증가(고용정보원)로, 자문 중심으로 이동','r'],
+'무역·해외영업':['shift','번역과 서류 작업은 AI가 대신하고, 현지 관계와 협상은 사람의 몫','j'],
+'외교관':['aug','정보 분석과 번역에 AI 활용. 협상과 관계 구축은 사람','j'],
+'노무사':['aug','연 1.4% 증가 전망(고용정보원). 서류 작성은 AI가 돕고 상담·대리는 사람','r'],
+'소방관':['low','현장 구조·진압이라 대체 가능성 매우 낮음. 드론·로봇이 위험한 작업을 보조','j'],
+'군 장교':['low','지휘와 책임 업무라 대체 가능성 낮음. 드론·AI 무기체계 이해가 중요해짐','j'],
+'번역가·통역사':['risk','마이크로소프트 연구에서 AI 적용도 1위 직업. 국내도 연 -1.2% 감소 전망(고용정보원). 일반 번역은 크게 줄고 전문 분야 통역·AI 번역 검수 중심으로 남을 것','r'],
+'출판 편집자':['shift','교정·교열은 AI 노출이 가장 큰 업무 중 하나로 꼽힌다(스탠퍼드). 기획과 작가 발굴 역량이 핵심','r'],
+'학예사(큐레이터)':['aug','자료 정리와 설명문 초안은 AI가 돕고, 연구와 전시 기획은 사람','j'],
+'작가':['shift','소설가는 현 상태 유지 전망이지만 생성형 AI가 작업 방식을 바꿀 것(고용정보원). 웹소설·카피 분야는 경쟁 심화','r'],
+'사서·기록물관리사':['shift','검색·분류는 자동화되고 디지털 자료 관리와 이용자 프로그램 비중이 커지는 중','j'],
+'통계학자·수리 연구원':['shift','수학자는 AI 노출이 가장 큰 직업에 꼽혔다(스탠퍼드). 동시에 데이터 수요가 커서, AI를 다루는 통계 전문가 수요는 유지','r'],
+'물리·천문 연구원':['aug','AI가 데이터 분석과 시뮬레이션을 도와 연구 도구가 되는 중','j'],
+'기상 연구원·예보관':['aug','AI 예보 모델이 빠르게 발전. 예보관은 AI 결과를 검증·해석하는 역할로 이동','j'],
+'초등교사':['aug','수업 자료 준비는 AI가 돕지만 대면 지도는 사람. 수요 감소의 주원인은 학령인구 감소(고용정보원)','r'],
+'유아교사':['low','돌봄·놀이 지도라 AI 영향 작음. 출생아 감소가 더 큰 변수','j'],
+'의료기사(임상병리·방사선)':['shift','영상 판독·검사 분석 보조 AI가 빠르게 들어오는 분야. 촬영·검사 수행은 사람','j'],
+'스마트팜·농업 연구원':['aug','AI·센서로 재배를 자동화하는 분야 자체가 성장 중','j'],
+'기자':['shift','마이크로소프트 연구에서 기자는 AI 적용도 상위 직업. 단순 기사는 자동화되고 현장 취재·사실 검증 역량이 중요','r'],
+'그래픽·브랜드 디자이너':['risk','세계경제포럼 2025는 그래픽 디자이너를 빠르게 줄어드는 직업으로 처음 꼽았다. 단순 이미지 제작 수요 축소 우려, 브랜드 전략·아트 디렉션 쪽은 유지','r'],
+'패션 디자이너':['shift','디자인 시안과 트렌드 분석에 생성형 AI 활용. 소재·핏 감각은 사람','j'],
+'웹툰·일러스트 작가':['shift','배경·채색 보조 AI가 늘고 저작권 논란도 진행 중. 이야기와 개성이 경쟁력','j'],
+'항공 조종사':['low','자동조종은 오래전부터 있었지만 안전 책임 때문에 조종사는 필수','j'],
+'객실승무원':['low','비상 시 승객 안전을 맡는 역할이라 대체 가능성 낮음','j'],
+'호텔·관광 기획자':['shift','예약·안내는 AI 챗봇으로 바뀌는 중. 상품 기획과 현장 서비스는 사람','j'],
+'셰프(조리사)':['low','현 상태 유지 전망. 조리 로봇과 AI가 일부 작업 방식을 바꿀 것(고용정보원)','r'],
+'항공우주 엔지니어':['aug','설계·해석에 AI 활용. 우주 산업 성장으로 수요 확대 쪽','j']};
+
+
+/* ───────────────────── 4-2. 대략적인 급여 수준 ─────────────────────
+   숫자 대신 4단계로만 표시한다(1 낮은 편 · 2 보통 · 3 높은 편 · 4 매우 높은 편).
+   전체 직장인과 비교한 대략적 위치이며 정리자 판단이다. 기업 규모·경력·지역에 따라 차이가 크다.
+   V 표시는 프리랜서·성과제 비중이 커서 사람마다 편차가 특히 큰 직무. */
+const PAYL=['','낮은 편','보통','높은 편','매우 높은 편'];
+const PAY={'의사':4,'변호사':4,'변리사':4,'회계사':4,'항공 조종사':4,'보험계리사':4,'증권 애널리스트':4,
+'백엔드 개발자':3,'프론트엔드·앱 개발자':3,'AI 엔지니어':3,'데이터 분석가':3,'보안관제·침해대응 전문가':3,'모의해킹 전문가':3,'클라우드 엔지니어':3,'반도체 공정 엔지니어':3,'반도체 회로설계 엔지니어':3,'임베디드 개발자':3,'화학공정 엔지니어':3,'배터리·소재 연구원':3,'자동차·전기차 엔지니어':3,'항공우주 엔지니어':3,'약사':3,'수의사':3,'세무사':3,'노무사':3,'은행원·기업금융':3,'경제연구원·이코노미스트':3,'경영기획·전략 담당':3,'외교관':3,'서비스 기획자(PM)':3,
+'전기 엔지니어':2,'기계설계 엔지니어':2,'로봇·자동화 엔지니어':2,'네트워크 엔지니어':2,'신재생에너지 엔지니어':2,'환경 엔지니어':2,'토목 엔지니어':2,'건설 현장관리자':2,'건축설계사':2,'도시계획가':2,'산업안전관리자':2,'바이오 연구원':2,'제약 품질관리 담당':2,'식품 연구원':2,'물류·SCM 담당':2,'디지털 마케터':2,'인사(HR) 담당':2,'무역·해외영업':2,'간호사':2,'물리치료사':2,'의료기사(임상병리·방사선)':2,'행정 공무원':2,'경찰관':2,'소방관':2,'군 장교':2,'중·고등학교 교사':2,'초등교사':2,'기상 연구원·예보관':2,'통계학자·수리 연구원':2,'물리·천문 연구원':2,'스마트팜·농업 연구원':2,'UX/UI 디자이너':2,'게임 기획자':2,'광고 기획자':2,'기자':2,'영상 PD·편집자':2,'객실승무원':2,'사서·기록물관리사':2,
+'학예사(큐레이터)':1,'상담사':1,'사회복지사':1,'운동처방·재활 트레이너':1,'유아교사':1,'번역가·통역사':1,'출판 편집자':1,'작가':1,'그래픽·브랜드 디자이너':1,'패션 디자이너':1,'웹툰·일러스트 작가':1,'호텔·관광 기획자':1,'셰프(조리사)':1};
+const PAYV=new Set(['작가','웹툰·일러스트 작가','번역가·통역사','영상 PD·편집자','운동처방·재활 트레이너','셰프(조리사)']);
+const payBar=n=>{const v=PAY[n]||2;return '●'.repeat(v)+'○'.repeat(4-v)};
+
+// 직무별 [일하는 대상 P=사람 T=물건·기계 D=숫자·자료 I=아이디어, 공부 성향 M=수학·과학 L=국어·사회·영어 -=무관] — 일치도 보정용
+// 직무 속성표(2단계 판단용, 정리자 판단으로 부여): "대상 장소 공부 준비기간 자격 교대 안정성"
+// 대상 P사람 T물건 D자료 I아이디어 / 장소 O사무실 F현장 H대면 S작업실 / 공부 M수리 L언어 -무관 / 준비 L긴 S짧은 / 자격 Y필수 / 교대 Y있음 / 안정 A안정 M보통 C도전
+const ATTR={'백엔드 개발자':'DOMSNNM','프론트엔드·앱 개발자':'IOMSNNM','AI 엔지니어':'DOMLNNM','데이터 분석가':'DOMSNNM','보안관제·침해대응 전문가':'DOMSNYM','모의해킹 전문가':'IOMSNNC','클라우드 엔지니어':'TOMSNYM','네트워크 엔지니어':'TFMSNYM','반도체 공정 엔지니어':'TFMSNYM','반도체 회로설계 엔지니어':'IOMLNNM','임베디드 개발자':'TOMSNNM','전기 엔지니어':'TFMSYNA','기계설계 엔지니어':'TOMSNNM','로봇·자동화 엔지니어':'TFMSNNM','자동차·전기차 엔지니어':'TOMSNNM','산업안전관리자':'PF-SYNA','화학공정 엔지니어':'TFMSNYM','배터리·소재 연구원':'IOMLNNM','신재생에너지 엔지니어':'TFMSNNM','환경 엔지니어':'DFMSYNM','건축설계사':'IS-LYNC','건설 현장관리자':'PF-SYNM','토목 엔지니어':'TFMSYNM','도시계획가':'DO-SNNA','의사':'PHMLYYA','약사':'PHMLYNA','간호사':'PH-SYYA','물리치료사':'PH-SYNA','바이오 연구원':'IOMLNNM','제약 품질관리 담당':'DOMSNNA','식품 연구원':'IO-SNNM','수의사':'PHMLYNA','디지털 마케터':'IO-SNNC','회계사':'DOMLYNA','서비스 기획자(PM)':'IO-SNNC','물류·SCM 담당':'DOMSNNM','변호사':'IOLLYNA','변리사':'IOLLYNA','행정 공무원':'POLLYNA','경찰관':'PF-SYYA','중·고등학교 교사':'PH-SYNA','상담사':'PHLLYNM','사회복지사':'PHLSYNA','운동처방·재활 트레이너':'PH-SYYC','영상 PD·편집자':'IS-SNYC','UX/UI 디자이너':'IS-SNNM','게임 기획자':'IS-SNNC','광고 기획자':'ISLSNNC','경영기획·전략 담당':'DO-SNNM','인사(HR) 담당':'POLSNNM','은행원·기업금융':'PH-SNNA','증권 애널리스트':'DOMSNNC','경제연구원·이코노미스트':'DOMLNNA','보험계리사':'DOMLYNA','세무사':'DOMLYNA','무역·해외영업':'POLSNNM','외교관':'POLLYNA','노무사':'POLLYNA','소방관':'PF-SYYA','군 장교':'PF-SYYA','번역가·통역사':'ISLLNNC','출판 편집자':'ISLSNNC','학예사(큐레이터)':'ISLLYNC','작가':'ISLSNNC','사서·기록물관리사':'DHLSYNA','통계학자·수리 연구원':'DOMLNNM','물리·천문 연구원':'IOMLNNC','기상 연구원·예보관':'DOMSYYA','초등교사':'PH-SYNA','유아교사':'PH-SYNA','의료기사(임상병리·방사선)':'THMSYYA','스마트팜·농업 연구원':'TFMSNNM','기자':'IFLSNYC','그래픽·브랜드 디자이너':'IS-SNNC','패션 디자이너':'IS-SNNC','웹툰·일러스트 작가':'IS-SNNC','항공 조종사':'TFMLYYM','객실승무원':'PHLSNYM','호텔·관광 기획자':'PHLSNYM','셰프(조리사)':'TS-SNYC','항공우주 엔지니어':'TOMLNNM'};
+
+/* ───────────────────── 5. 직무 카드 데이터 ─────────────────────
+   행 형식: [직무군 번호, 이름, 흥미코드, 한 줄 설명, 하루(|구분), 필요한 것, 맞는 사람, 힘든 점, 헷갈리는 직무, 되는 길, 지금 해볼 것, 하위 직업(, 구분), 전망 코드, 전망 근거]
+   img에 'img/파일명.webp'처럼 아티팩트에 함께 올린 이미지 경로를 넣으면 생성 아트 대신 그 이미지가 들어갑니다. */
+const J=[
+
+[1,'백엔드 개발자','IC','앱·웹 뒤에서 회원정보·주문·결제 데이터를 저장하고 처리하는 보이지 않는 부분을 만든다.','기능 회의|코드 작성|서로 코드 검토|오류 수정·배포','논리적으로 쪼개 생각하기, 오류를 끝까지 찾는 끈기, 협업','퍼즐 풀듯 문제를 해결하는 게 즐겁다','화면에 보이는 결과물이 적고, 기술이 빨리 바뀌어 계속 공부해야 한다','프론트엔드 개발자(사용자가 보는 화면 담당)','컴퓨터공학·소프트웨어학. 실력 중심 채용이 많아 개인 프로젝트 경험이 중요하다','파이썬 기초, 간단한 게시판·메모 앱 만들어 보기','서버 개발자, API 개발자, 데이터베이스 엔지니어, DevOps·SRE 엔지니어, 결제·금융 시스템 개발자','ext','세계경제포럼 2025 보고서에서 소프트웨어·앱 개발자는 빠르게 성장하는 직업 상위권. 국내 2025 산업기술인력 조사에서도 소프트웨어 부족 인력이 컸다. 국내 공식 10년 전망은 미발표'],
+[1,'프론트엔드·앱 개발자','IA','사람들이 직접 보고 누르는 웹 화면과 스마트폰 앱을 만든다.','화면 시안 확인|화면 구현|여러 기기에서 테스트|사용성 개선','코딩 실력과 쓰기 편한가를 보는 눈','만든 결과가 바로 눈에 보이는 게 좋다','기기·브라우저마다 다르게 보이는 문제를 하나하나 맞춰야 한다','UX/UI 디자이너(화면을 설계), 백엔드 개발자','컴퓨터공학·소프트웨어학. 디자인과 코딩을 함께 배운 경우도 많다','HTML로 내 소개 페이지 만들기, 블록형 앱 제작 도구','웹 프론트엔드 개발자, iOS 개발자, 안드로이드 개발자, 크로스플랫폼(Flutter 등) 앱 개발자, 웹 퍼블리셔','ext','백엔드 개발자와 같은 근거. 국내 공식 10년 전망은 미발표'],
+[1,'AI 엔지니어','IR','데이터로 컴퓨터를 학습시켜 번역·추천·이미지 인식 같은 AI 기능을 만든다.','학습 데이터 정리|모델 학습·실험|결과 비교|서비스에 붙이기','수학(통계·미적분·행렬), 프로그래밍, 실험을 반복하는 인내','“왜 이렇게 나왔지?”를 끝까지 파고든다','수학 비중이 크고 실패하는 실험이 많다. 대학원 진학자가 많다','데이터 분석가(데이터로 의사결정을 돕는 쪽)','컴퓨터공학·인공지능학·수학·통계. 연구직은 석사 이상이 흔하다','학교 인공지능 기초 과목, 무료 AI 체험 도구로 이미지 분류 모델 만들기','머신러닝 엔지니어, 컴퓨터비전 엔지니어, 자연어처리(LLM) 엔지니어, AI 연구원, MLOps 엔지니어','ext','세계경제포럼은 AI·데이터·자동화·기후기술 직군을 가장 빠르게 성장하는 직업군으로 꼽았다. 국내 공식 10년 전망은 미발표'],
+[1,'데이터 분석가','IC','회사에 쌓인 데이터를 분석해 무엇을 바꾸면 좋을지 근거를 찾는다.','질문 정하기|데이터 뽑기(SQL)|표·그래프로 분석|회의에서 설명','통계 감각, 엑셀·SQL·파이썬, 쉽게 설명하는 능력','숫자 속에서 이유를 찾는 게 재밌다','데이터 정리에 시간이 많이 들고, 결과를 사람들에게 설득해야 한다','AI 엔지니어, 마케터(데이터를 쓰지만 목적이 판매)','통계학·산업공학·경영학·컴퓨터공학 등 다양하다','반 친구 설문을 엑셀로 정리해 그래프 만들기, 학교 데이터 과학 과목','비즈니스 데이터 분석가, 데이터 사이언티스트, 데이터 엔지니어, 마케팅 데이터 분석가, 통계 분석가','ext','고용정보원은 디지털 전환에 따른 데이터 기반 직무 확대를 일자리 증가 요인으로 꼽았다. 2025 한국고용직업분류 개정에서 데이터 전문가 분류가 따로 생겼다'],
+[2,'보안관제·침해대응 전문가','IC','회사·기관 시스템을 24시간 지켜보며 해킹 시도를 찾아내고 막는다.','보안 경보 확인|수상한 접속 분석|차단 조치|사고 보고서 작성','꼼꼼함, 침착함, 네트워크·운영체제 지식','단서를 모아 범인을 찾는 탐정형','야간·교대 근무, 사고가 나면 긴장도가 높다','모의해킹 전문가(공격자 입장에서 미리 약점 찾기)','정보보호학·컴퓨터공학. 정보보안기사 같은 자격증이 도움이 된다','피싱 문자·메일 구별 퀴즈, 청소년 정보보호 교육·캠프','보안관제 요원, 침해사고 대응(CERT) 전문가, 디지털 포렌식 전문가, 보안 솔루션 운영자, 정보보호 관리 담당','ext','해외에서는 보안 직무 채용 수요가 급증하고 있다는 분석. 2025 한국고용직업분류 개정에서 정보보안 전문가가 분류 이름에 들어갔다. 국내 공식 10년 전망은 미발표'],
+[2,'모의해킹 전문가','IR','허락을 받고 시스템을 공격해 보며, 진짜 해커보다 먼저 약점을 찾아 알려 준다.','점검 범위 협의|취약점 탐색·공격 시도|위험도 평가|개선 방법 보고서','호기심, 규칙의 빈틈을 찾는 창의력, 윤리 의식','게임의 숨은 규칙·버그를 찾는 게 즐겁다','새 공격 기법을 계속 공부해야 하고 보고서 비중도 크다','보안관제(방어·감시 중심)','정보보호학·컴퓨터공학. 해킹 대회(CTF) 경험이 실력 증명이 된다','청소년 해킹 방어 대회·CTF 입문 문제(반드시 허락된 연습 환경에서만)','웹·앱 모의해킹 전문가, 취약점 분석가, 버그바운티 헌터, 레드팀, 보안 컨설턴트','ext','해외에서 기업들이 윤리적 해커와 침투 테스터 채용을 늘리고 있다는 보도. 국내 공식 10년 전망은 미발표'],
+[2,'클라우드 엔지니어','RC','서비스가 돌아가는 서버를 클라우드에 만들고, 사용자가 몰려도 멈추지 않게 관리한다.','서버 상태 점검|자동화 스크립트 작성|비용·성능 조정|장애 대응','시스템 구조 이해, 자동화를 좋아하는 성향, 책임감','복잡한 것을 깔끔한 구조로 정리하는 게 좋다','장애가 나면 밤에도 대응해야 할 때가 있다','백엔드 개발자(기능 개발 중심), 네트워크 엔지니어','컴퓨터공학·정보통신공학. 클라우드 회사의 공인 자격증이 많이 쓰인다','집 공유기 설정 화면 살펴보기, 무료 클라우드 체험으로 웹페이지 올려 보기(보호자와 함께)','클라우드 아키텍트, DevOps 엔지니어, 시스템 엔지니어, 클라우드 보안 엔지니어','na','데이터 기반 직무 확대 흐름과 맞닿아 있다(판단)'],
+[2,'네트워크 엔지니어','RC','회사·학교·통신사의 인터넷과 내부망이 끊기지 않도록 장비를 설계하고 운영한다.','장비 상태 점검|회선·장비 설정|문제 구간 추적|새 사무실 망 구축','원리 이해, 현장 대응력, 꼼꼼함','기기를 직접 만지고 연결하는 게 좋다','현장 출동·야간 작업이 있을 수 있다','클라우드 엔지니어(가상 환경 중심)','정보통신공학·컴퓨터공학, 직업계고 경로도 있다','집 와이파이가 어떻게 연결되는지 구조 그려 보기','네트워크 설계 엔지니어, 통신망 운영자, 네트워크 보안 엔지니어, 무선·5G 통신 엔지니어','na',''],
+[3,'반도체 공정 엔지니어','RI','반도체 공장에서 칩을 만드는 수백 단계 공정을 관리하고, 불량을 줄이고 수율을 높인다.','생산 데이터 확인|불량 원인 분석|장비 조건 실험|개선 회의','물리·화학 기초, 데이터로 원인을 찾는 능력, 꼼꼼함','실험으로 결과를 하나씩 개선하는 게 좋다','공장이 쉬지 않고 돌아 교대·비상 대응이 있을 수 있다. 방진복을 입는 클린룸 작업이 있다','반도체 회로설계 엔지니어(칩 안의 회로를 그리는 쪽)','전자공학·반도체공학·신소재공학·화학공학·물리학. 대기업 계약학과도 있다','반도체가 만들어지는 과정 영상 보기, 물리·화학 실험 보고서 제대로 써 보기','포토·식각·증착 공정 엔지니어, 수율 엔지니어, 반도체 장비 엔지니어, 패키징·테스트 엔지니어','na','대표 수출 산업이라 수요는 꾸준하지만 경기에 따라 채용이 크게 출렁인다(판단)'],
+[3,'반도체 회로설계 엔지니어','IR','스마트폰·자동차·AI 서버에 들어갈 칩의 회로를 컴퓨터 프로그램으로 설계한다.','요구 성능 확인|회로 설계|시뮬레이션 검증|오류 수정 반복','전자회로 지식, 논리력, 오래 집중하는 힘','복잡한 구조를 정확하게 설계하는 게 즐겁다','작은 실수도 큰 비용이 되어 검증이 길고 꼼꼼해야 한다','반도체 공정 엔지니어(만드는 쪽), 임베디드 개발자','전자공학·반도체공학. 석사 이상 진학자가 많다','브레드보드로 LED 회로 만들기, 논리회로(AND·OR) 퍼즐','디지털 회로설계, 아날로그 회로설계, 설계 검증 엔지니어, 레이아웃 엔지니어, 반도체 IP 설계자','na','AI 반도체 등 설계 인력 수요가 커지는 흐름이다(판단)'],
+[3,'임베디드 개발자','RI','세탁기·자동차·드론·의료기기 속에 들어가 기계를 움직이는 프로그램을 만든다.','하드웨어 사양 확인|프로그램 작성|실제 기기에서 테스트|측정 장비로 문제 찾기','코딩 + 전자회로 기초, 직접 만져 보는 습관','내가 짠 코드로 물건이 움직이는 게 신기하다','원인이 하드웨어인지 코드인지 찾기 어려울 때가 많다','백엔드 개발자, 로봇·자동화 엔지니어','전자공학·컴퓨터공학·제어계측공학','아두이노로 센서·LED 제어해 보기, 코딩 로봇 키트','펌웨어 개발자, 자동차 전장 소프트웨어 개발자, IoT 기기 개발자, 드론·로봇 제어 소프트웨어 개발자','na',''],
+[3,'전기 엔지니어','RC','발전소·공장·건물에 전기를 안전하게 공급하는 설비를 설계·시공·관리한다.','설비 점검|도면 검토|공사 현장 감독|안전 기준 확인','전기 이론, 안전 의식, 현장 소통력','큰 시설이 내 손을 거쳐 돌아가는 게 보람되다','현장 근무와 책임이 따르고, 규정을 엄격히 지켜야 한다','전자 엔지니어(작은 회로 중심), 신재생에너지 엔지니어','전기공학. 전기기사 등 국가자격이 취업에 중요하다. 직업계고 경로도 있다','우리 집 분전반(두꺼비집)이 어떤 역할인지 알아보기','전력 설비 엔지니어, 전기 설계 엔지니어, 전기 안전관리자, 송배전·변전 엔지니어','na',''],
+[4,'기계설계 엔지니어','RI','자동차 부품, 가전제품, 생산 설비의 모양과 구조를 3D 프로그램으로 설계한다.','요구 사양 확인|3D 설계|강도·열 해석|시제품 시험·수정','공간 감각, 물리(힘·운동), 현실적인 판단력','레고·프라모델처럼 만들고 조립하는 게 좋다','비용·일정에 맞춰 설계를 여러 번 바꿔야 한다','생산·품질관리(만들어진 제품을 관리하는 쪽)','기계공학. 일반기계기사 등 자격이 도움이 된다','무료 3D 모델링 프로그램으로 물건 설계해 보기','제품 설계, 생산 설비 설계, 열·유체 해석 엔지니어, 금형 설계','na',''],
+[4,'로봇·자동화 엔지니어','RI','공장·물류창고에서 반복 작업을 하는 로봇과 자동화 설비를 만들고 움직인다.','작업 공정 분석|로봇 동작 프로그램|현장 설치·시운전|오류 조정','기계·전기·코딩을 두루 이해, 현장 문제 해결력','기계와 코딩을 둘 다 좋아한다','고객사 출장이 많을 수 있고 공부할 범위가 넓다','임베디드 개발자, 기계설계 엔지니어','로봇공학·기계공학·전기공학·제어공학','레고·코딩 로봇 키트, 로봇 대회·동아리','산업용 로봇 엔지니어, 협동로봇·서비스로봇 개발자, PLC 제어 엔지니어, 스마트팩토리 엔지니어','na','자동화 확대 흐름과 맞닿아 있다(판단)'],
+[4,'자동차·전기차 엔지니어','RI','전기차의 배터리·모터·차체·자율주행 기능 중 한 부분을 맡아 개발한다.','부품 설계·개선|시험차 테스트|데이터 분석|협력사 회의','기계·전기·소프트웨어 중 하나의 전문성 + 협업','자동차와 탈것을 좋아한다','안전 기준이 엄격하고 개발 기간이 길다','자동차 정비사(이미 만들어진 차를 점검·수리)','기계·자동차·전기·전자·컴퓨터공학. 맡은 부품에 따라 다르다','RC카 조립, 모터쇼·자동차 박물관 견학','배터리 시스템 엔지니어, 모터·인버터 엔지니어, 차체·섀시 설계, 자율주행 소프트웨어 개발자, 차량 시험 엔지니어','na','단기로는 2025년 하반기 자동차 업종 고용이 전년 수준을 유지할 것으로 전망됐다(한국고용정보원)'],
+[4,'산업안전관리자','RSC','공장·건설 현장에서 사고가 나지 않도록 위험을 찾아 예방 대책을 세우고 교육한다.','현장 순찰|위험 요소 점검|작업자 안전교육|개선 계획 작성','꼼꼼함, 법·규정 이해, 사람을 설득하는 힘','사람을 지키는 일에 보람을 느낀다','현장에서 쓴소리를 해야 할 때가 있고 책임 부담이 크다','품질관리(제품 불량 관리)','안전공학·산업공학 등. 산업안전기사 등 국가자격이 중요하다','학교·집에서 위험한 곳 찾아 개선안 써 보기','산업안전관리자, 보건관리자, 위험성 평가 전문가, 건설 안전관리자','old','2019 한국직업전망(2018~2027)에서 산업안전 분야 취업자 증가가 전망됐다. 오래된 자료'],
+[5,'화학공정 엔지니어','IR','석유화학·정밀화학·제약 공장에서 원료를 제품으로 바꾸는 대규모 공정을 설계하고 운영한다.','공정 데이터 점검|생산·품질 개선안 검토|설비 변경 협의|안전 점검','화학·물리·수학 기초, 큰 시스템을 보는 시야, 안전 의식','실험실 화학을 공장 규모로 키우는 데 흥미가 있다','지방 산업단지 근무가 많고 사고 위험 관리에 긴장이 따른다','화학 연구원(새 물질 개발)','화학공학. 화공기사 등 자격이 도움이 된다','“양을 늘리면 무엇이 달라질까” 생각하며 화학 실험해 보기, 산업단지 견학','공정 설계 엔지니어, 생산기술 엔지니어, 공정안전(PSM) 담당, 플랜트 엔지니어','na','단기로는 석유화학 불황에도 2025년 하반기 고용이 전년 수준을 유지할 것으로 전망됐다'],
+[5,'배터리·소재 연구원','IR','전기차·휴대폰 배터리나 반도체·디스플레이에 쓰이는 새 소재를 실험으로 개발한다.','실험 계획|시료 합성|분석 장비로 측정|결과 정리·보고서','화학·물리 지식, 실험 인내심, 정확한 기록 습관','실험하고 결과를 비교하는 게 재밌다','실패하는 실험이 많고 연구직은 석·박사가 흔하다','화학공정 엔지니어(대량 생산 쪽)','신소재공학·화학·화학공학. 대학원 진학이 일반적이다','레몬·과일 전지 만들기, 과학 탐구 대회','양극재·음극재 연구원, 전해질 연구원, 배터리 셀 개발 엔지니어, 디스플레이·반도체 소재 연구원','na',''],
+[5,'신재생에너지 엔지니어','RI','태양광·풍력·수소 같은 에너지 설비를 설계하고, 발전량을 높이고 유지한다.','발전 데이터 확인|설치 부지 검토|설계·시공 관리|고장 대응','전기·기계 기초, 현장 감각, 환경에 대한 관심','기후 문제를 기술로 풀고 싶다','외지·현장 근무가 있고 정책 변화의 영향을 받는다','전기 엔지니어, 환경 엔지니어','에너지공학·전기공학·기계공학','미니 태양광 키트로 선풍기 돌려 보기','태양광 발전 엔지니어, 풍력 엔지니어, 수소·연료전지 엔지니어, 에너지저장장치(ESS) 엔지니어','na','미국 노동통계국 2025~2035 전망에서 일부 에너지 직종이 빠르게 성장하는 직업에 들었다(해외). 국내 공식 전망은 미확인'],
+[5,'환경 엔지니어','IRC','물·공기·토양 오염을 측정하고 줄이는 시설을 설계·운영하며, 기업의 탄소 관리도 돕는다.','수질·대기 측정값 확인|처리 시설 점검|개선안 작성|환경 규정 서류 작업','화학·생물 기초, 꼼꼼함, 규정을 이해하는 힘','환경을 지키는 일을 구체적으로 하고 싶다','현장 측정과 서류 업무가 많다','환경 정책 담당자(제도·캠페인 중심)','환경공학·화학공학. 수질·대기환경기사 등 자격이 쓰인다','하천 수질 간이 측정 키트, 학교 분리배출 실태 조사','수처리 엔지니어, 대기환경 엔지니어, 폐기물·자원순환 전문가, 탄소배출·ESG 관리 담당','na',''],
+[6,'건축설계사','AR','집·학교·병원 같은 건물의 공간과 모양을 설계하고, 지어지는 과정까지 관리한다.','건축주와 협의|스케치·3D 모델링|법규 검토|도면 작성|현장 확인','공간 감각, 미적 감각, 법규·구조 이해','그리기와 만들기를 둘 다 좋아한다','마감이 몰리면 야근이 잦고, 건축주 요구와 법규 사이에서 조율해야 한다','건축공학(구조·설비·시공 중심), 실내건축 디자이너','5년제 건축학과(인증) → 실무 경력 → 건축사 시험','마인크래프트나 종이로 우리 집 설계해 보기, 유명 건축물 답사','건축설계사, 실내건축 설계사, 조경 설계사, BIM(3D 건축정보모델) 담당','na',''],
+[6,'건설 현장관리자','RE','건물·다리·도로 공사 현장에서 일정·비용·품질·안전을 총괄한다.','아침 안전 회의|공정 진행 점검|협력업체 조율|자재·비용 관리|일일 보고','리더십, 문제 해결력, 체력','여러 사람을 이끌어 큰 결과물을 만드는 게 좋다','현장·지방 파견이 많고 날씨와 일정 압박을 받는다','건축설계사(설계 중심)','건축공학·토목공학. 건축기사·토목기사 자격이 쓰인다','동네 공사 현장 안내판(공사 기간·시공사) 읽어 보기, 다리 만들기 대회','공사관리(공무) 담당, 건설 감리원, 건설 안전관리자, 견적·원가 담당','na','건설 경기에 따라 채용이 출렁인다(판단)'],
+[6,'토목 엔지니어','RI','도로·철도·다리·터널·댐처럼 도시를 받치는 기반 시설을 설계하고 짓는다.','지반·교통량 자료 분석|구조 계산|설계 도면 검토|현장 확인','수학·물리(역학), 큰 그림을 보는 시야','많은 사람이 매일 쓰는 시설을 만드는 데 자부심을 느낀다','사업 기간이 길고 현장 근무가 있다','건축공학(건물 중심), 도시계획가','토목공학·건설환경공학. 토목기사 자격이 쓰인다','스파게티 면·나무젓가락으로 다리 하중 실험','구조 엔지니어, 도로·교통 엔지니어, 지반 엔지니어, 수자원 엔지니어','na',''],
+[6,'도시계획가','IEA','도시의 땅을 주거·상업·공원·도로로 어떻게 쓸지 계획하고, 낡은 동네의 재생을 설계한다.','인구·교통 데이터 분석|지도(GIS) 작업|주민 설명회|계획안 보고서','지리·사회 관심, 데이터 분석, 의견을 조율하는 힘','지도 보는 게 좋고 더 살기 좋은 동네를 상상한다','결과가 나오기까지 수년이 걸리고 이해관계 조율이 어렵다','토목 엔지니어(시설을 짓는 쪽)','도시공학·도시계획·지리학. 공공기관·엔지니어링 회사에 많다','우리 동네 지도에 불편한 곳·필요한 시설 표시해 보기, 도시의 미래 탐구 과목','도시계획가, 교통계획가, 도시재생 코디네이터, GIS(공간정보) 분석가','na',''],
+[7,'의사','IS','환자를 진찰·검사해 병을 진단하고 치료한다. 전문 과목(내과·외과·소아과 등)에 따라 일이 크게 다르다.','회진·외래 진료|검사 결과 판독|수술·시술|의무기록 작성','과학 지식, 체력, 환자와 소통하는 능력, 책임감','사람을 직접 돕고, 어려운 공부를 오래 견딜 수 있다','교육 기간이 길고(전문의까지 10년 안팎) 생명을 다루는 스트레스가 크다','의과학자(연구 중심), 간호사','의과대학 6년 → 의사 국가시험. 전문의는 인턴·레지던트 수련을 추가로 거친다','인체 해부 책·의학 다큐멘터리, 요양병원·보건소 봉사','내과·외과·소아청소년과 등 전문의, 일반의, 치과의사, 한의사, 의과학자','up2','고용정보원 전망에서 전문의사·일반의사·한의사·치과의사가 다소 증가로 보도됐다(전문의사를 증가로 소개한 보도도 있음)'],
+[7,'약사','ICS','처방된 약을 검토·조제하고 복약을 설명하거나, 제약회사·병원에서 의약품을 다룬다.','처방전 확인|약 상호작용 검토|조제|복약 상담','화학·생물 지식, 정확성, 친절한 설명','꼼꼼하게 확인하는 게 몸에 배어 있다','실수가 건강에 직결되고, 약국은 반복 업무가 많다','제약 품질관리(대량 생산 품질 쪽)','약학대학 6년 → 약사 국가시험','집에 있는 상비약 설명서 읽고 성분·주의사항 정리해 보기','약국 약사, 병원 약사, 제약회사 약사(개발·허가), 공직 약사','keep','고용정보원 전망에서 현 상태 유지로 보도됐다'],
+[7,'간호사','SI','환자 곁에서 상태를 살피고 투약·처치하며, 의사와 환자를 잇는다.','인수인계|활력징후 확인|투약·처치|기록|환자·보호자 교육','생명과학 기초, 공감력, 침착함, 체력','아픈 사람을 돌보는 데 보람을 느낀다','교대 근무와 감정 소모가 크다','간호조무사(교육·자격 경로가 다름), 요양보호사','간호학과 4년 → 간호사 국가시험','심폐소생술 교육, 병원·복지관 봉사활동','병동·중환자실 간호사, 수술실 간호사, 전문간호사, 보건교사, 산업·지역사회 간호사','up','고령화에 따른 의료·돌봄 수요 확대로 증가 전망(고용정보원)'],
+[7,'물리치료사','SR','다치거나 수술한 환자, 노인이 다시 잘 움직일 수 있도록 운동·도수 치료를 한다.','환자 상태 평가|치료 계획|1:1 운동·기구 치료|회복 기록','인체·근육에 대한 이해, 대화력, 체력','운동을 좋아하고 사람의 회복을 직접 보고 싶다','하루 종일 몸을 쓰는 일이다','운동처방·재활 트레이너, 작업치료사(일상생활 동작 중심)','물리치료학과 → 물리치료사 국가시험','스트레칭·근육 이름 공부, 운동부 부상 예방 루틴 만들어 보기','근골격계 물리치료사, 신경계 물리치료사, 스포츠 물리치료사, 작업치료사(인접 직업)','up','물리·작업치료사가 증가 직업에 들었다(고용정보원)'],
+[8,'바이오 연구원','IR','세포·유전자·단백질을 연구해 신약·진단키트·치료법의 원리를 찾는다.','세포 배양|실험 수행|데이터 분석|논문 읽기·연구 회의','생명과학·화학 지식, 실험 손기술, 영어 논문 읽기','생명 현상의 “왜”가 궁금하다','실험이 오래 걸리고 연구직은 석·박사 학위가 거의 필수다','의사(환자 치료), 제약 품질관리','생명과학·생명공학·생화학 → 대학원','브로콜리 DNA 추출 실험, 학교 생물의 유전 과목','신약 개발 연구원, 유전체 분석 연구원, 세포치료제 연구원, 바이오인포매틱스 연구원','na',''],
+[8,'제약 품질관리 담당','CI','만들어진 의약품·바이오 제품이 기준에 맞는지 시험하고, 생산이 규정대로 되는지 관리한다.','시료 분석|기준 비교|원인 조사|문서화·감사 대응','꼼꼼함, 규칙을 지키는 성향, 화학·생물 기초','정해진 기준에 맞춰 정확하게 일하는 게 편하다','문서 작업이 많고 새로운 걸 만드는 일은 적다','바이오 연구원(새로운 것을 찾는 쪽)','생명공학·화학·약학·미생물학. 학사로도 진입하는 경우가 많다','실험 보고서를 정해진 형식대로 정확하게 써 보기','품질보증(QA) 담당, 품질관리(QC) 분석원, 제약 생산관리자, 인허가(RA) 담당','na',''],
+[8,'식품 연구원','IAR','새로운 과자·음료·간편식을 개발하고, 맛·영양·안전·유통기한을 연구한다.','시제품 배합|맛 평가|영양·미생물 분석|출시 회의','화학·생물 기초, 창의성, 예민한 미각','요리를 실험처럼 해 본다','같은 제품을 수십 번 만들고 맛보며 미세 조정해야 한다','영양사(급식·식단 관리), 조리사','식품공학·식품영양학. 식품기사 자격이 쓰인다','레시피 재료 비율 바꿔 가며 결과 기록하기, 영양정보표 읽기','식품 개발 연구원, 식품 품질관리원, 식품위생 감시원, 영양사(인접 직업)','na',''],
+[8,'수의사','ISR','반려동물·가축·야생동물을 진료하고, 가축 전염병 방역과 식품 안전에도 관여한다.','진료·검사|수술|보호자 상담|(공공) 방역·검역','생명과학 지식, 동물에 대한 애정과 침착함, 보호자 소통','동물을 좋아하고 과학 공부도 즐긴다','말 못 하는 환자를 진단해야 하고 감정적으로 힘든 순간이 있다','반려동물 훈련사·동물보건사(다른 교육·자격 경로)','수의과대학 6년 → 수의사 국가시험','유기동물 보호소 봉사(보호자 동행), 동물 관련 책·다큐멘터리','반려동물 임상 수의사, 농장동물 수의사, 공중방역 수의사, 실험동물 수의사','up','증가 직업에 들었다(고용정보원). 반려동물 양육가구 증가도 2025 직업분류 개정에 반영됐다'],
+[9,'디지털 마케터','EAC','SNS·검색·앱 광고와 콘텐츠로 제품을 알리고, 데이터를 보며 효과를 높인다.','광고 성과 확인|캠페인 기획|디자이너·크리에이터 협업|예산 조정','사람들이 무엇에 끌리는지 보는 눈, 숫자 감각, 글쓰기','유행에 밝고 사람들 반응을 살피는 게 재밌다','성과가 숫자로 바로 드러나고 유행이 금방 바뀐다','광고 기획자(광고대행사 쪽), 데이터 분석가','경영학·광고홍보학·미디어학 등. 포트폴리오와 운영 경험이 중요하다','동아리·학교 행사 홍보 포스터와 SNS 게시물 만들기','퍼포먼스 마케터, 콘텐츠 마케터, CRM 마케터, 브랜드 마케터, SNS 운영 담당','na','직접 분류는 확인 못 함. 가까운 광고·홍보 전문가는 다소 증가로 보도됐다'],
+[9,'회계사','CE','기업의 재무제표가 정확한지 감사하고, 세무·경영 자문을 한다.','고객사 자료 검토|담당자 면담|문제점 정리|감사보고서 작성','숫자를 정확히 다루는 능력, 원칙을 지키는 태도, 끈기','규칙에 따라 정리하고 맞추는 게 편하다','시험 준비가 길고 결산 시즌 업무 강도가 높다','세무사(세금 신고·절세 중심)','경영·회계·경제 전공이 많다. 관련 학점 요건을 채운 뒤 공인회계사 시험에 합격해야 한다','용돈 기입장을 엑셀로 월별 정리하기, 학교 경제 과목','감사 회계사, 세무 회계사, 재무자문(M&A) 회계사, 기업 재무팀 회계 담당, 세무사(인접 직업)','up2','회계사·세무사·노무사가 함께 다소 증가로 분류됐다(고용정보원)'],
+[9,'서비스 기획자(PM)','EIA','앱·웹 서비스에서 무엇을 만들지 정하고, 개발자·디자이너와 함께 완성까지 이끈다.','사용자 의견·데이터 확인|기능 기획서 작성|팀 회의|일정·우선순위 조율','문제 정의력, 말과 글로 설명하는 힘, 기술 기본 이해','아이디어를 내고 사람들을 모아 실현하는 게 좋다','직접 만드는 사람이 아니라 조율과 설득이 많고 결과 책임을 진다','UX/UI 디자이너, 디지털 마케터','전공 무관(경영·컴퓨터공학·산업공학·인문 등). 개발·디자인 경험이 있으면 유리하다','자주 쓰는 앱의 불편한 점 3가지와 개선안을 그림으로 그려 보기','서비스 기획자, 프로덕트 매니저, 프로젝트 매니저, 데이터 기획자','na','해외에서는 제품 중심 IT 전략이 늘며 프로덕트 매니저의 중요성이 커지고 있다는 분석이 있다'],
+[9,'물류·SCM 담당','CE','원자재 구매부터 창고·배송까지 물건이 제때, 적은 비용으로 움직이도록 관리한다.','재고·주문 데이터 확인|운송 일정 조율|지연 대응|비용 개선안 검토','정리·계획 능력, 숫자 감각, 빠른 판단','복잡한 일정을 퍼즐처럼 맞추는 게 재밌다','배송 사고·지연 같은 돌발 상황이 잦다','무역·해외영업(판매·계약 중심)','경영학·무역학·물류학·산업공학','택배 배송 조회로 물건이 어떤 경로로 오는지 따라가 보기','구매 담당, 재고·창고 관리자, 운송 관리자, 국제물류(포워더) 담당','na',''],
+[10,'변호사','EI','개인·기업을 대리해 법률 상담, 계약 검토, 소송을 맡는다.','의뢰인 상담|판례·법령 조사|서면 작성|법정 출석','독해력·논리적 글쓰기, 설득력, 끈기','토론·논술에서 근거로 설득하는 게 즐겁다','읽고 쓸 양이 매우 많고 다툼 속에서 스트레스가 크다','판사·검사(같은 시험 후 임용 경로가 다름), 변리사','학부(전공 무관) → 법학전문대학원 3년 → 변호사시험','모의재판·토론 대회, 법원 공개 재판 방청(보호자와 함께)','송무 변호사, 기업 자문 변호사, 사내 변호사, 공익 변호사, 판사·검사(인접 직업)','old','2019 한국직업전망(2018~2027)에서 법률서비스 수요 증가로 증가가 전망됐다. 오래된 자료'],
+[10,'변리사','ICE','발명·기술·디자인·상표의 특허를 출원하고 특허 분쟁을 다룬다.','발명자 면담|기존 특허 조사|특허 명세서 작성|특허청 의견 대응','과학·기술 이해 + 법적 글쓰기','과학도 좋고 글도 잘 쓴다','시험 난도가 높고 정밀한 문서 작업이 계속된다','변호사(모든 법 분야)','변리사 시험. 이공계 전공자가 많다','발명 아이디어 대회, 특허 검색 사이트에서 생활용품 특허 찾아보기, 지식 재산 일반 과목','특허 변리사(전기·전자, 화학·바이오, 기계), 상표·디자인 변리사, 특허청 심사관(인접 직업)','old','2019 한국직업전망에서 특허 증가와 지식재산권 중요도 상승으로 증가가 전망됐다. 오래된 자료'],
+[10,'행정 공무원','CS','중앙부처·시청·구청에서 정책을 만들고 실행하며 주민 민원을 처리한다.','민원 처리·문서 검토|사업 계획·예산|관계 기관 협의|보고','규정 이해, 문서 작성, 공익에 대한 책임감','안정적으로 사회에 도움이 되는 일을 하고 싶다','순환 근무로 업무가 바뀌고 민원 응대 스트레스가 있다','공공기관 직원(공기업·공단)','전공 무관. 9급·7급·5급 공채 시험','학생회 활동, 대구시·구청 청소년 참여위원회 찾아보기','일반행정직, 교육행정직, 세무직, 사회복지직, 관세직 공무원','keep','일반행정공무원은 현 상태 유지로 보도됐다(고용정보원)'],
+[10,'경찰관','SRE','범죄를 예방·수사하고 교통·실종 등 시민 안전을 지킨다. 사이버·과학수사 같은 전문 분야도 있다.','(지구대) 순찰·신고 출동|현장 처리|서류 작성|(수사) 조사·증거 분석','체력, 정의감, 침착한 판단, 사람을 대하는 힘','어려운 상황에서 사람을 지키는 역할에 끌린다','교대 근무, 위험한 현장, 감정 소모가 크다','소방관(화재·구조·구급), 군 간부','순경 공채, 경찰대학, 경찰간부후보생 등. 경찰행정학과가 도움이 된다','체력 관리 습관, 경찰서·경찰박물관 진로체험','지구대·파출소 경찰, 수사 경찰, 사이버수사관, 과학수사관, 교통경찰','na',''],
+[11,'중·고등학교 교사','SE','자기 교과를 가르치고, 담임으로서 학생의 생활과 진로를 돌본다.','수업 준비|수업|상담·생활지도|평가·학생부 기록|행정 업무','교과 지식, 쉽게 설명하는 능력, 인내심','친구에게 가르쳐 주는 게 즐겁다','수업 외 행정 업무가 많고, 학령인구 감소로 임용 인원이 줄어들 수 있다','학원 강사(임용·교원자격 불필요, 성적 중심), 교육 콘텐츠 개발자','사범대학 또는 교직이수·교육대학원으로 교원자격 취득 → 공립은 임용시험','친구·동생 멘토링, 교육봉사 동아리','교과 교사, 특수교사, 보건교사, 진로진학상담교사, 사서교사','down','저출산에 따른 아동·청소년 관련 직무 수요 감소로 수요 축소 가능성이 언급됐다(고용정보원)'],
+[11,'상담사','SI','고민·스트레스·심리적 어려움이 있는 사람과 대화하며 스스로 회복하도록 돕는다.','상담 준비|개인·집단 상담|심리검사 해석|기록·사례 회의','경청·공감, 비밀 유지, 심리학 지식','친구들이 고민을 자주 털어놓는 편이다','힘든 이야기를 계속 들어야 해서 자기 마음 관리가 필요하다','사회복지사(생활 지원·자원 연결), 정신건강의학과 의사','심리학·상담학 전공 후 대학원 진학과 수련이 일반적. 청소년상담사는 국가자격, 상담심리사는 학회 자격','또래상담 동아리, 심리학 입문서, 인간과 심리 과목','청소년상담사, 상담심리사, 임상심리사, 학교 전문상담교사, 직업상담사','na','임상심리사는 직무 확장성이 두드러질 직업으로 언급됐다(증감 등급은 확인 못 함)'],
+[11,'사회복지사','SE','도움이 필요한 어르신·장애인·아동·가정을 찾아 필요한 제도와 서비스를 연결한다.','가정 방문·상담|지원 계획|프로그램 운영|기관 연계·서류','공감력, 제도에 대한 이해, 행동력','어려운 사람을 실제로 도울 방법을 찾는 게 보람되다','감정 소모와 서류 업무가 많다','상담사, 행정 공무원(복지 담당)','사회복지학 등에서 지정 과목·실습 이수 → 2급 자격. 1급은 국가시험','복지관·노인정 봉사활동, 사회문제 탐구 과목','노인·아동청소년·장애인 복지 사회복지사, 의료사회복지사, 사회복지 공무원','old','2019 한국직업전망에서 증가 전망(오래된 자료). 2026년 전망도 돌봄·생활지원 수요 확대를 증가 요인으로 꼽았다'],
+[11,'운동처방·재활 트레이너','SR','체력·건강 상태를 측정해 운동 프로그램을 짜고 지도한다. 선수단·병원·피트니스 센터에서 일한다.','체력 측정|운동 처방|1:1·그룹 지도|경과 기록','인체·운동 과학 지식, 시범 능력, 동기부여','운동을 좋아하고 남을 코칭하는 게 즐겁다','저녁·주말 근무가 많고 직장에 따라 수입 차이가 크다','물리치료사(의료 면허 직종), 체육교사','체육학·사회체육·재활운동학. 건강운동관리사(국가자격)·생활스포츠지도사 자격이 쓰인다','내 운동 기록장 만들기, 스포츠 과학·운동과 건강 과목','건강운동관리사, 퍼스널 트레이너, 선수 트레이너, 재활운동 지도자, 생활스포츠지도사','na',''],
+[12,'영상 PD·편집자','AE','방송·유튜브·기업 홍보 영상을 기획하고 촬영·편집해 완성한다.','기획 회의|촬영 준비·현장 촬영|편집·자막·음악|수정·업로드','이야기 구성력, 감각, 협업, 마감 관리','짧은 영상을 만들어 친구들 반응 보는 게 즐겁다','마감·밤샘 작업이 잦고 편집 등 일부 작업은 AI 도구의 영향을 크게 받는다','콘텐츠 기획자, 크리에이터(개인 채널 운영)','미디어커뮤니케이션·영상학·연극영화. 포트폴리오(작품)가 가장 중요하다','학교 행사 1분 영상 촬영·편집, 방송부 활동','방송 PD, 영상 편집자, 촬영 감독, 유튜브 콘텐츠 PD, 숏폼 크리에이터','up','영상녹화 및 편집 기사가 증가 직업에 들었다(고용정보원)'],
+[12,'UX/UI 디자이너','AI','앱·웹사이트를 헷갈리지 않고 편하게 쓸 수 있도록 화면과 흐름을 설계한다.','사용자 조사·인터뷰|화면 스케치|디자인 도구로 시안|기획자·개발자와 협의|사용성 테스트','관찰력·공감, 시각 감각, 논리적 설명','“이 버튼 왜 여기 있어?” 같은 불편함이 눈에 잘 띈다','취향보다 근거로 설득해야 하고 생성형 AI로 작업 방식이 빠르게 바뀌고 있다','그래픽 디자이너(포스터·브랜드 중심), 프론트엔드 개발자','시각·산업디자인, HCI·인터랙션디자인. 포트폴리오가 중요하다','학교 홈페이지를 더 쉽게 바꾼 화면 그려 보기, 무료 디자인 도구 체험','UX 리서처, UI 디자이너, 프로덕트 디자이너, 인터랙션 디자이너','na','등급은 확인 못 함. 고용정보원은 생성형 AI로 창작·디자인 직무 일부 영역이 축소될 것으로 봤다'],
+[12,'게임 기획자','AIE','게임의 규칙·레벨·보상·이야기를 설계해 재미있게 만든다.','기획서 작성|밸런스 데이터 조정|개발·아트 팀 회의|테스트 플레이·수정','논리·숫자 감각(밸런스), 글쓰기, 다양한 게임 경험','게임을 하며 “나라면 이렇게 바꿀 텐데”를 자주 생각한다','게임을 놀이가 아닌 일로 다뤄야 하고 출시 전 업무량이 많다','게임 프로그래머(코드로 구현), 게임 아트','게임학·컴퓨터공학·문예창작 등 다양하다. 직접 만든 게임·기획서가 실력 증명이 된다','보드게임 규칙 직접 만들어 친구와 해 보기, 엔트리·스크래치로 간단한 게임 만들기','시스템 기획자, 레벨 디자이너, 밸런스 기획자, 게임 시나리오 작가, 라이브 운영 기획자','na',''],
+[12,'광고 기획자','EA','광고대행사에서 브랜드 메시지를 정하고 영상·SNS·옥외 광고 캠페인을 기획한다.','광고주 회의|시장·소비자 조사|아이디어 회의|제안서 작성·발표|제작 관리','아이디어, 발표·설득력, 사람에 대한 관찰','재치 있는 문구와 아이디어를 떠올리는 게 즐겁다','경쟁 발표(PT)가 많고 아이디어가 자주 반려된다','디지털 마케터(회사 내부, 판매 성과 중심)','광고홍보학·미디어커뮤니케이션·경영학 등. 공모전 수상 경험이 도움이 된다','좋아하는 광고를 모아 왜 기억에 남았나 분석하기, 청소년 광고 공모전','광고 기획자(AE), 카피라이터, 크리에이티브 디렉터, 미디어 플래너','up2','광고 및 홍보 전문가가 다소 증가로 보도됐다(고용정보원)'],
+[9,'경영기획·전략 담당','EC','회사가 어디에 돈과 사람을 쓸지 계획하고, 실적을 분석해 다음 전략을 세운다.','실적 데이터 확인|시장·경쟁사 조사|사업 계획 보고서|경영진 회의','숫자 감각, 큰 그림을 보는 눈, 보고서·발표 능력','계획을 세우고 전체를 정리하는 게 좋다','성과 압박이 크고 회의와 보고서가 많다','경영 컨설턴트(외부에서 여러 회사를 자문), 서비스 기획자(PM)','경영학·경제학·산업공학이 많다. 현업 경력을 쌓은 뒤 옮겨 오는 경우도 많다','학교 축제 부스의 예산·수익 계획 세워 보기','경영기획, 전략기획, 사업개발, 경영 컨설턴트, IR(투자자 관계) 담당','up2','가까운 경영·진단 전문가(컨설턴트)가 연 1.4% 다소 증가로 보도됐다(고용정보원)'],
+[9,'인사(HR) 담당','SE','사람을 뽑고, 교육하고, 평가·보상 제도를 운영해 회사 조직을 관리한다.','채용 공고·면접|신입 교육 운영|평가·급여 관리|직원 상담','사람에 대한 관심, 공정함, 노동법·제도 이해','사람과 조직이 잘 돌아가게 돕는 게 좋다','갈등·징계처럼 어려운 일을 맡을 때가 있다','노무사(노동법 전문 자격), 상담사','경영학·심리학·사회학 등 전공 무관. 노동법·심리학 지식이 도움이 된다','학급 역할 분담표를 만들고 불만을 조율해 보기','채용 담당, 교육·HRD 담당, 평가·보상 담당, 조직문화 담당, 노무 담당','na',''],
+[9,'은행원·기업금융','ES','예금·대출·외환 업무를 하고, 기업에 자금을 빌려주거나 고객의 자산 관리를 돕는다.','고객 상담|대출 심사 서류 검토|금융상품 안내|영업 실적 관리','신뢰감, 숫자 정확성, 금융 지식, 영업력','사람을 만나 설명하고 설득하는 게 어렵지 않다','실적 목표가 있고 금융 규정이 엄격하다','증권 애널리스트(투자 분석), 보험계리사(위험 계산)','경영·경제가 많지만 전공 무관. 은행 공채, 투자자산운용사 같은 금융 자격이 도움이 된다','용돈 통장 이자를 직접 계산해 보기, 경제·금융 교육 프로그램','창구 업무, 기업금융 RM, 자산관리(PB), 여신 심사역, 외환 딜러','down','고용정보원 전망은 대면 창구 직무가 줄고 디지털·분석 직무가 늘 것으로 봤다(창구 사무원 연 -1.6%)'],
+[9,'증권 애널리스트','IE','기업과 산업을 분석해 주가와 투자 가치를 평가하고 보고서를 낸다.','공시·실적 자료 분석|기업 탐방|가치 평가 모델|보고서 발간','재무 분석력, 산업 이해, 글쓰기, 끈기','뉴스를 보면 회사 실적과 주가가 궁금하다','근무 시간이 길고, 예측이 틀리면 평판에 영향이 간다','은행원(대출·예금 중심), 경제연구원(나라 전체 경제 분석)','경영·경제·통계 등. 금융투자분석사·CFA 같은 자격이 쓰인다','관심 있는 회사의 사업보고서를 전자공시(DART)에서 찾아 요약해 보기','기업 분석 애널리스트, 펀드매니저, 퀀트 분석가, 리서치 어시스턴트','na',''],
+[9,'경제연구원·이코노미스트','IC','물가·환율·성장률 같은 경제 흐름을 데이터로 분석하고 정책과 전망을 연구한다.','통계 데이터 수집|계량 분석|보고서 작성|세미나 발표','수학·통계, 경제 이론, 논리적 글쓰기','사회 현상을 숫자로 설명하는 게 재밌다','석·박사 학위가 거의 필수이고 결과가 바로 보이지 않는다','증권 애널리스트(개별 기업 분석), 통계학자','경제학 → 대학원. 한국은행·국책연구원·민간 경제연구소 등','최근 값이 오른 물건을 조사해 그래프로 그려 보기','거시경제 연구원, 정책 연구원, 금융경제 분석가, 국제경제 연구원','na',''],
+[9,'보험계리사','CI','사고·질병이 생길 확률을 통계로 계산해 보험료와 보험회사가 쌓아 둘 돈을 정한다.','통계 데이터 분석|보험료 산정 모델|규정 검토|보고서','수학·통계 실력, 꼼꼼함, 금융 규정 이해','수학을 현실 문제에 쓰는 게 좋다','시험 과목이 어렵고 규정이 자주 바뀐다','통계학자, 증권 애널리스트','수학·통계·경제·보험학. 보험계리사 시험(금융감독원) 합격이 필요하다','확률과 통계 단원 내용을 실제 사례(날씨·경기 결과)로 계산해 보기','상품 개발 계리사, 결산·평가 계리사, 리스크 관리 담당','na',''],
+[9,'세무사','CE','개인과 기업의 세금 신고를 대신하고, 세금을 합법적으로 줄이는 방법을 자문한다.','고객 자료 정리|세금 계산·신고서 작성|세무조사 대응|절세 상담','세법 지식, 숫자 정확성, 고객 신뢰','규칙을 정확하게 적용하는 게 편하다','신고 기간에 일이 몰리고 세법이 매년 바뀐다','회계사(재무제표 감사 중심)','전공 무관. 세무사 시험 합격 후 실무 수습','우리 집 연말정산 서류가 무엇인지 알아보기','세무 대리인, 기업 세무 담당, 조세 컨설턴트, 국세 공무원(인접 직업)','up2','연 1.5% 다소 증가로 보도됐다(고용정보원)'],
+[9,'무역·해외영업','ES','해외 바이어에게 제품을 팔고 계약·통관·운송까지 챙긴다.','해외 바이어 메일·화상회의|견적·계약|선적·통관 확인|해외 전시회 출장','외국어, 협상력, 서류 꼼꼼함','외국 사람과 이야기하고 새로운 곳에 가는 게 좋다','시차 때문에 밤 회의가 있고 출장이 잦다','물류·SCM 담당(운송·재고 중심)','무역학·국제통상·경영·어문 계열. 국제무역사·무역영어 자격이 쓰인다','대구 지역 기업이 어떤 나라에 무엇을 수출하는지 찾아보기','해외영업, 무역 사무, 수출입 통관 담당, 해외 마케팅','na',''],
+[10,'외교관','SE','다른 나라와 협상하고 해외에 있는 국민을 보호하며 우리나라의 입장을 알린다.','외교 문서 작성|상대국과 회의|정세 보고|재외국민 지원','외국어, 국제 정세 이해, 협상력','세계 뉴스와 국제 문제에 관심이 많다','몇 년마다 나라를 옮겨 다니고 시험 경쟁이 치열하다','국제기구 직원, 무역·해외영업','전공 무관(정치외교·어문·경제가 많음). 외교관 후보자 선발시험 → 국립외교원 정규과정','모의 유엔(MUN) 활동, 국제 관계의 이해 과목','외교관, 영사, 통상 교섭 전문가, 국제기구 직원','na',''],
+[10,'노무사','SE','근로계약·임금·해고 같은 노동 문제를 기업과 근로자에게 자문하고 대리한다.','노동 상담|사건 서류 작성|노동위원회 출석|기업 인사 제도 자문','노동법 지식, 공감과 중립, 글쓰기','억울한 일을 바로잡는 데 관심이 있다','분쟁 한가운데 있어 감정 소모가 있다','변호사(모든 법 분야), 인사(HR) 담당','전공 무관. 공인노무사 시험','아르바이트 최저임금과 근로계약서 규칙 알아보기','노동 사건 대리 노무사, 기업 자문 노무사, 인사 노무 담당','up2','연 1.4% 다소 증가로 보도됐다(고용정보원)'],
+[10,'소방관','RS','불을 끄고, 사고 현장에서 사람을 구조하며, 응급 환자를 이송한다.','장비 점검·훈련|출동|구조·구급 활동|화재 예방 점검','체력, 침착함, 팀워크, 책임감','몸을 써서 사람을 지키는 일에 끌린다','위험한 현장과 교대 근무가 있고 마음 관리가 필요하다','경찰관(범죄·치안), 응급구조사','소방공무원 공채·경채. 소방학과·응급구조학과가 도움이 된다','심폐소생술 교육, 소방서 진로체험','화재진압대원, 구조대원, 구급대원, 화재조사관, 소방 행정','na',''],
+[10,'군 장교','RE','부대를 지휘하고 훈련·작전·장비·인원을 관리한다. 사이버·항공 같은 전문 병과도 있다.','부대 일과 지휘|훈련 계획|장비·인원 관리|보고','리더십, 체력, 책임감, 규율','조직을 이끌고 분명한 규칙 속에서 일하는 게 맞는다','근무지 이동이 잦고 생활 통제가 크다','부사관(현장 전문 간부), 경찰관','사관학교(육·해·공군, 국군간호), 학군단(ROTC), 학사장교','체력 관리, 리더십 캠프, 사관학교 입시 요강 확인','전투 병과 장교, 정보통신·사이버 장교, 공군 조종사, 군의관','na',''],
+[13,'번역가·통역사','AI','외국어로 된 글이나 말을 정확하고 자연스럽게 다른 언어로 옮긴다.','원문 분석|용어 조사|번역·통역|검수·수정','두 언어 모두 깊은 실력, 배경 지식, 집중력','외국어로 된 책·영상을 직접 이해하는 게 즐겁다','AI 번역이 퍼지면서 일감과 단가가 줄고 있다','외교관, 무역·해외영업(외국어를 도구로 쓰는 직업)','어문 계열 → 통번역대학원이 일반적. 법률·의료·IT 같은 전문 분야 지식이 경쟁력','좋아하는 영어 기사를 번역하고 AI 번역과 비교해 보기','회의 통역사, 출판 번역가, 영상 자막 번역가, 기술·법률 번역가, AI 번역 검수자','dn','번역가 및 통역가는 연 -1.2% 다소 감소, 생성형 AI 확산이 이유로 꼽혔다(고용정보원)'],
+[13,'출판 편집자','AC','원고를 기획·검토·교정해 책·잡지·웹콘텐츠로 만든다.','원고 검토|저자와 수정 협의|교정·교열|표지·제작 관리','글을 보는 눈, 기획력, 꼼꼼함','책을 좋아하고 글을 다듬는 게 즐겁다','마감이 많고 업계 규모가 크지 않다','작가(쓰는 쪽), 기자','국어국문·문예창작·문헌정보 등 전공 무관. 출판 아카데미 경로도 있다','학급 문집이나 학교 신문 편집해 보기','단행본 편집자, 잡지 에디터, 웹소설·웹툰 PD, 교과서 편집자','na',''],
+[13,'학예사(큐레이터)','AI','박물관·미술관에서 유물과 작품을 연구하고 전시를 기획한다.','소장품 조사|전시 기획|도록·설명문 작성|교육 프로그램 운영','역사·미술 지식, 글쓰기, 기획력','박물관 가는 걸 좋아하고 숨은 이야기를 찾아내는 게 즐겁다','정규직 자리가 적고 계약직 비중이 높다','문화재 연구원, 전시 디자이너','사학·고고학·미술사 등 → 대학원이 많다. 준학예사 시험 + 경력 → 정학예사','국립대구박물관 전시 해설 듣고 설명문 직접 써 보기','박물관 학예사, 미술관 큐레이터, 문화재 연구원, 아키비스트','na',''],
+[13,'작가','AI','소설·드라마·웹소설·에세이처럼 이야기를 쓴다.','자료 조사|구상·줄거리|집필|편집자와 수정','상상력, 꾸준히 쓰는 습관, 관찰력','이야기를 지어내는 게 즐겁다','수입이 불안정하고 성과가 나오기까지 오래 걸린다','출판 편집자, 방송작가','전공 무관(문예창작·국어국문이 많음). 공모전이나 플랫폼 연재로 데뷔','짧은 소설이나 웹소설 한 편 끝까지 써 보기','소설가, 웹소설 작가, 드라마·시나리오 작가, 방송작가, 카피라이터','keep','소설가는 사람의 창의성이 필요해 현 상태 유지로 보도됐다(고용정보원)'],
+[13,'사서·기록물관리사','CS','도서관 자료를 모으고 분류해 이용자를 돕거나, 기관의 중요한 기록을 보존·관리한다.','자료 선정·분류|이용자 안내|독서 프로그램|디지털 자료 관리','정리 능력, 정보 검색력, 친절함','책과 정보를 체계적으로 정리하는 게 좋다','공공 도서관 정규직 자리가 많지 않다','학예사, 출판 편집자','문헌정보학 → 정사서 자격. 기록물관리는 기록관리학 석사 등 요건이 있다','학교 도서관 도서부 활동','공공·학교 도서관 사서, 사서교사, 기록연구사, 데이터 큐레이터','na',''],
+[14,'통계학자·수리 연구원','IC','통계·수학 모형으로 데이터를 분석해 여론조사·신약 시험·금융 위험 등을 판단한다.','조사 설계|통계 분석 프로그래밍|결과 해석|보고서','수학·통계, 프로그래밍(R·파이썬), 비판적 사고','수학 문제 푸는 게 좋고 숫자로 진실을 밝히고 싶다','이론 공부가 많고 연구직은 대학원 진학이 흔하다','데이터 분석가(회사 업무 활용 중심), 보험계리사','수학·통계학 → 대학원. 사회조사분석사 등 자격도 쓰인다','반 설문 결과로 평균과 분산 구해 보기, 수학과제 탐구 과목','통계 분석가, 바이오 통계학자, 여론조사 분석가, 수리 연구원, 퀀트','na',''],
+[14,'물리·천문 연구원','IR','우주·물질·빛이 움직이는 원리를 실험과 계산으로 연구한다.','실험·관측|데이터 처리|시뮬레이션|논문 작성','수학·물리 실력, 끈기, 프로그래밍','세상이 어떻게 돌아가는지 근본 원리가 궁금하다','박사 학위가 필요하고 연구 자리가 많지 않다','반도체 엔지니어(물리를 응용하는 쪽)','물리학·천문우주학 → 대학원. 연구소·대학·기업 연구소','천체 관측 동아리, 국립대구과학관 프로그램','입자물리·양자 연구원, 천문학자, 광학 연구원, 핵융합 연구원','na',''],
+[14,'기상 연구원·예보관','IR','날씨 데이터를 분석해 예보를 만들고 기후 변화를 연구한다.','관측 자료 확인|예보 모델 분석|예보문 작성|기후 연구','지구과학·수학, 데이터 분석, 빠른 판단','하늘과 날씨 변화에 관심이 많다','예보 근무는 교대가 있고 틀리면 비판을 받는다','환경 엔지니어, 기후 정책 담당','대기과학·지구환경과학. 기상직 공무원, 기상예보사 자격','일주일 날씨를 직접 예측하고 실제와 비교해 보기','기상 예보관, 기후 연구원, 기상 데이터 분석가, 항공 기상 담당','na',''],
+[11,'초등교사','SA','초등학생에게 여러 과목을 가르치고 생활 습관과 인성을 함께 돌본다.','수업 준비|수업|생활지도|학부모 상담|행정 업무','아이를 좋아하는 마음, 여러 과목 지식, 인내심','어린 동생들을 잘 돌보고 가르치는 게 즐겁다','학령인구 감소로 임용 인원이 줄고 행정 업무가 많다','유아교사, 중·고등학교 교사(교과 중심)','교육대학 또는 초등교육과 4년 → 임용시험','지역아동센터 학습 봉사','초등 담임교사, 초등 교과 전담교사, 초등 특수교사','down','저출산으로 교사 수요 축소 가능성이 언급됐다(고용정보원)'],
+[11,'유아교사','SA','유치원에서 유아의 놀이와 발달을 돕고 교육 활동을 계획한다.','등원 맞이|놀이·활동 진행|식사·안전 관리|관찰 기록|학부모 소통','아이에 대한 애정, 체력, 관찰력','어린아이와 노는 게 즐겁다','체력 부담이 크고 출생아 감소로 기관이 줄고 있다','초등교사, 보육교사(어린이집, 자격 경로가 다름)','유아교육과 → 유치원 정교사 2급, 공립은 임용시험','어린이 도서관 놀이 프로그램 봉사','유치원 교사, 보육교사, 놀이치료사(인접 직업), 아동 교육 콘텐츠 기획','na',''],
+[7,'의료기사(임상병리·방사선)','RI','혈액·조직을 검사하거나 X선·CT·MRI를 촬영해 의사의 진단을 돕는다.','검사 장비 점검|검체 분석 또는 영상 촬영|결과 확인|기록','과학 기초, 정확성, 장비 다루는 능력','기계와 실험을 좋아하고 의료에 관심이 있다','교대 근무가 있고 방사선 안전 관리가 필요하다','간호사(환자 돌봄 중심), 의사','임상병리학과·방사선학과(3~4년) → 국가시험 면허','혈액형 판별 실험, 병원 진로체험','임상병리사, 방사선사, 치과위생사, 안경사(인접 직업)','na',''],
+[8,'스마트팜·농업 연구원','RI','센서·데이터·자동화로 작물을 키우는 스마트팜과 새 품종·재배 기술을 연구한다.','온실 환경 데이터 확인|재배 실험|장비 점검|결과 분석','생명과학 + 기계·데이터 관심, 현장 감각','식물 키우기와 기계 만지기를 둘 다 좋아한다','현장 작업과 날씨 변수가 많다','식품 연구원, 바이오 연구원','농생명과학·원예·스마트팜학과. 농업 마이스터고 경로도 있다','방울토마토를 키우며 물·빛 조건을 바꿔 기록하기','스마트팜 운영자, 작물 육종 연구원, 농업 데이터 분석가, 농촌지도사','na',''],
+[12,'기자','AE','사건과 이슈를 취재해 기사·영상으로 사실을 전한다.','취재 계획|현장 취재·인터뷰|기사 작성|데스크 수정·출고','호기심, 글쓰기, 사실 확인 습관, 끈기','궁금한 건 직접 물어보고 알아내야 직성이 풀린다','마감 압박과 불규칙한 근무, 비판을 받는 일이 많다','PD(영상 제작 중심), 작가','전공 무관. 언론사 공채(필기·실무평가)','학교 신문·방송부 활동, 우리 동네 문제를 취재해 기사 써 보기','취재기자, 데이터 저널리스트, 방송기자, 편집기자, 팩트체커','na',''],
+[12,'그래픽·브랜드 디자이너','AE','로고·포스터·패키지·SNS 이미지처럼 브랜드를 보여 주는 시각물을 디자인한다.','요청 내용 확인|참고 자료 조사|시안 작업|피드백 반영|최종 파일 납품','시각 감각, 디자인 툴, 콘셉트를 설명하는 힘','예쁘게 보이는 이유를 말로 설명할 수 있다','생성형 AI 이미지로 단순 작업 수요가 줄고 경쟁이 심하다','UX/UI 디자이너(앱 화면과 사용 흐름)','시각디자인 등. 포트폴리오가 가장 중요하다','동아리 로고 만들어 보기, 무료 디자인 툴 체험','브랜드 디자이너, 편집 디자이너, 패키지 디자이너, 모션 그래픽 디자이너, 아트 디렉터','ext2','세계경제포럼 2025 보고서는 그래픽 디자이너를 빠르게 줄어드는 직업으로 처음 꼽았다(해외 자료)'],
+[12,'패션 디자이너','AE','옷과 액세서리를 기획·디자인하고 샘플 제작부터 출시까지 관리한다.','트렌드 조사|디자인 스케치|원단·샘플 확인|피팅·수정','감각, 소재 이해, 시장 감각','옷 코디하고 스타일 만드는 게 즐겁다','시즌마다 마감이 몰리고 경쟁이 치열하다','패션 MD(상품 기획·판매)','패션디자인·의류학. 포트폴리오, 공모전','내 옷으로 스타일북 만들기, 안 입는 옷 리폼해 보기','의류 디자이너, 패션 MD, 텍스타일 디자이너, 스타일리스트','na',''],
+[12,'웹툰·일러스트 작가','AI','웹툰·일러스트를 그려 연재하거나 책·게임·광고에 그림을 제공한다.','콘티|선화·채색|배경 작업|업로드·독자 반응 확인','그림 실력, 이야기 구성, 마감을 지키는 체력','틈만 나면 그림을 그린다','수입이 불안정하고 연재 마감이 고되다','게임 원화가, 그래픽 디자이너','전공 무관(만화애니메이션 등). 플랫폼 공모전·도전 연재','4컷 만화를 몇 주 동안 연재해 보기','웹툰 작가, 웹툰 어시스턴트, 일러스트레이터, 캐릭터 디자이너, 게임 원화가','na',''],
+[15,'항공 조종사','RI','비행기를 안전하게 조종해 승객과 화물을 목적지까지 운항한다.','기상·비행 계획 확인|비행 전 점검|운항|비행 기록·보고','침착함, 공간 감각, 영어, 체력·신체 조건','비행기와 하늘을 좋아하고 책임감이 강하다','훈련 비용이 크고 신체검사·정기 심사를 계속 통과해야 한다','항공 정비사, 항공교통관제사','항공운항학과·공군사관학교·비행교육원 → 사업용 조종사 자격 → 항공사 입사','비행 시뮬레이터 체험, 항공 영어 공부','민항기 조종사, 공군 조종사, 헬기 조종사, 드론 조종 전문가','na',''],
+[15,'객실승무원','SE','비행 중 승객의 안전을 책임지고 서비스를 제공한다.','안전 브리핑|탑승 안내|기내 서비스|비상 상황 대응','외국어, 친절함, 체력, 침착함','사람을 응대하고 여행하는 게 좋다','시차와 장거리 비행으로 생활 리듬이 불규칙하다','호텔·관광 기획자, 공항 지상직','항공서비스학과 등 전공 무관. 항공사 공채, 외국어 점수','외국어 회화, 수영 같은 체력 관리','국내·국제선 승무원, 사무장, 공항 지상직','na',''],
+[15,'호텔·관광 기획자','ES','여행 상품과 호텔·리조트 서비스를 기획하고 운영한다.','상품 기획|제휴처 계약|고객 응대·리뷰 관리|홍보','기획력, 외국어, 서비스 마인드','여행 계획 짜는 게 즐겁다','성수기 근무가 많고 경기 변화의 영향을 크게 받는다','객실승무원, 디지털 마케터','호텔관광경영·관광학 등','가족 여행 일정과 예산 직접 짜 보기','여행 상품 기획자, 호텔리어, 컨벤션 기획자(MICE), 관광통역안내사','na',''],
+[15,'셰프(조리사)','RA','메뉴를 개발하고 요리를 만들며 주방을 운영한다.','재료 손질·준비|조리|메뉴 개발|위생·재고 관리','손기술, 미각, 체력, 팀워크','요리하고 사람들이 맛있게 먹는 걸 보는 게 좋다','주말·저녁 근무, 오래 서서 일하고 뜨거운 환경','식품 연구원(공장 제품 개발)','조리과학과·조리고·전문학교. 조리기능사 자격','주말에 가족 식사 한 끼 직접 만들기','레스토랑 셰프, 제과제빵사, 단체급식 조리사, 메뉴 개발자, 푸드스타일리스트','keep','음식 조리사는 현 상태 유지로 보도됐다(고용정보원)'],
+[4,'항공우주 엔지니어','RI','비행기·드론·인공위성·발사체를 설계하고 시험한다.','설계·해석|부품 시험|시험 비행·발사 지원|문제 분석','물리·수학, 정밀함, 협업','하늘과 우주를 나는 기계에 끌린다','안전 기준이 매우 엄격하고 개발 기간이 길다','기계설계 엔지니어, 항공 정비사','항공우주공학·기계공학. 대학원 진학이 많다','고무동력기·물로켓 대회, 국립항공박물관 견학','항공기 설계, 위성 시스템 엔지니어, 발사체 엔지니어, 드론 개발자','na','']
+].map((r,i)=>{const ai=AI[r[1]]||['shift','',''],at=ATTR[r[1]]||'PO-SNNM';return {id:i,g:r[0],n:r[1],t:r[2],one:r[3],day:r[4].split('|'),need:r[5],good:r[6],hard:r[7],conf:r[8],path:r[9],tr:r[10],subs:r[11].split(', '),o:r[12],on:r[13],ai:ai[0],ait:ai[1],aib:ai[2],w:at[0],pl:at[1],m:at[2],edu:at[3]==='L'?'Y':'N',lic:at[4],sh:at[5],st:at[6],img:''}});
+/* 현장 영상: 영상 주소를 고정하면 삭제·비공개 시 깨지므로, 직무별로 다듬은 유튜브 검색 링크를 단다 */
+const YQ={'의료기사(임상병리·방사선)':'임상병리사 방사선사','은행원·기업금융':'은행원','경제연구원·이코노미스트':'경제연구원','학예사(큐레이터)':'학예사 큐레이터','셰프(조리사)':'셰프','서비스 기획자(PM)':'서비스 기획자 PM','인사(HR) 담당':'인사팀 HR','물류·SCM 담당':'물류 SCM','사서·기록물관리사':'사서','통계학자·수리 연구원':'통계학자','스마트팜·농업 연구원':'스마트팜','운동처방·재활 트레이너':'재활 트레이너','기상 연구원·예보관':'기상 예보관','물리·천문 연구원':'천문학자 물리학자','웹툰·일러스트 작가':'웹툰 작가','그래픽·브랜드 디자이너':'그래픽 디자이너','보안관제·침해대응 전문가':'보안관제','중·고등학교 교사':'중학교 고등학교 교사'};
+const yq=j=>YQ[j.n]||j.n.replace(/\(.*?\)/g,'').replace(/·/g,' ').trim();
+const yt=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
+const JN=Object.fromEntries(J.map(j=>[j.n,j]));
+
+/* ───────────────────── 6. 전공 카탈로그 ─────────────────────
+   [전공명, 계열, 흥미코드, 연결 직무 이름들] — 연결 직무는 위 직무 카드 이름과 정확히 같아야 한다 */
+const MR=[
+['국어국문학과','인문','AS',['출판 편집자','작가','기자','중·고등학교 교사']],
+['영어영문학과','인문','AS',['번역가·통역사','무역·해외영업','객실승무원','중·고등학교 교사']],
+['사학과','인문','IA',['학예사(큐레이터)','작가','행정 공무원']],
+['철학과','인문','IA',['작가','기자','변호사']],
+['문헌정보학과','인문','CI',['사서·기록물관리사','출판 편집자','데이터 분석가']],
+['통번역·외국어 계열','인문','AS',['번역가·통역사','외교관','무역·해외영업','호텔·관광 기획자']],
+['심리학과','사회','IS',['상담사','인사(HR) 담당','UX/UI 디자이너','데이터 분석가']],
+['사회학과','사회','IS',['기자','사회복지사','데이터 분석가','행정 공무원']],
+['정치외교학과','사회','SE',['외교관','기자','행정 공무원']],
+['행정학과','사회','CS',['행정 공무원','노무사','경찰관']],
+['경찰행정학과','사회','SR',['경찰관','소방관','행정 공무원']],
+['법학과·자유전공(로스쿨 준비)','사회','EI',['변호사','변리사','노무사','행정 공무원']],
+['미디어커뮤니케이션학과','사회','AE',['기자','영상 PD·편집자','광고 기획자','디지털 마케터']],
+['사회복지학과','사회','SE',['사회복지사','상담사','행정 공무원']],
+['경영학과','상경','EC',['경영기획·전략 담당','인사(HR) 담당','디지털 마케터','회계사','서비스 기획자(PM)']],
+['경제학과','상경','IE',['경제연구원·이코노미스트','증권 애널리스트','은행원·기업금융','행정 공무원']],
+['회계·세무학과','상경','CE',['회계사','세무사','경영기획·전략 담당']],
+['무역·국제통상학과','상경','EC',['무역·해외영업','물류·SCM 담당','외교관']],
+['금융·보험학과','상경','CE',['은행원·기업금융','증권 애널리스트','보험계리사']],
+['교육학과','교육','SA',['중·고등학교 교사','상담사','인사(HR) 담당']],
+['초등교육(교육대학)','교육','SA',['초등교사']],
+['유아교육과','교육','SA',['유아교사']],
+['수학·과학교육과','교육','SI',['중·고등학교 교사','통계학자·수리 연구원']],
+['체육교육·스포츠과학과','교육','SR',['운동처방·재활 트레이너','중·고등학교 교사','물리치료사']],
+['수학과','자연','IC',['통계학자·수리 연구원','보험계리사','AI 엔지니어','데이터 분석가']],
+['통계학과','자연','IC',['통계학자·수리 연구원','데이터 분석가','보험계리사','경제연구원·이코노미스트']],
+['물리학과','자연','IR',['물리·천문 연구원','반도체 회로설계 엔지니어','반도체 공정 엔지니어']],
+['화학과','자연','IR',['배터리·소재 연구원','제약 품질관리 담당','화학공정 엔지니어']],
+['생명과학과','자연','IR',['바이오 연구원','제약 품질관리 담당','식품 연구원']],
+['대기·지구환경과학과','자연','IR',['기상 연구원·예보관','환경 엔지니어','신재생에너지 엔지니어']],
+['컴퓨터공학·소프트웨어학과','공학','IR',['백엔드 개발자','프론트엔드·앱 개발자','임베디드 개발자','클라우드 엔지니어']],
+['인공지능·데이터사이언스학과','공학','IC',['AI 엔지니어','데이터 분석가','백엔드 개발자']],
+['정보보호학과','공학','IC',['보안관제·침해대응 전문가','모의해킹 전문가','클라우드 엔지니어']],
+['전자공학과','공학','RI',['반도체 회로설계 엔지니어','임베디드 개발자','네트워크 엔지니어','변리사']],
+['전기공학과','공학','RI',['전기 엔지니어','신재생에너지 엔지니어','반도체 공정 엔지니어']],
+['반도체공학과','공학','RI',['반도체 공정 엔지니어','반도체 회로설계 엔지니어']],
+['기계공학과','공학','RI',['기계설계 엔지니어','자동차·전기차 엔지니어','로봇·자동화 엔지니어','항공우주 엔지니어']],
+['로봇·자동차공학과','공학','RI',['로봇·자동화 엔지니어','자동차·전기차 엔지니어','임베디드 개발자']],
+['항공우주공학과','공학','RI',['항공우주 엔지니어','기계설계 엔지니어']],
+['화학공학과','공학','IR',['화학공정 엔지니어','배터리·소재 연구원','제약 품질관리 담당']],
+['신소재공학과','공학','IR',['배터리·소재 연구원','반도체 공정 엔지니어']],
+['환경·에너지공학과','공학','RI',['환경 엔지니어','신재생에너지 엔지니어']],
+['산업공학과','공학','IC',['물류·SCM 담당','데이터 분석가','산업안전관리자','경영기획·전략 담당']],
+['건축학과(5년제)','공학','AR',['건축설계사']],
+['건축공학과','공학','RI',['건설 현장관리자','건축설계사','토목 엔지니어']],
+['토목·건설환경공학과','공학','RI',['토목 엔지니어','건설 현장관리자']],
+['도시공학과','공학','IE',['도시계획가','토목 엔지니어']],
+['소방·안전공학과','공학','RS',['소방관','산업안전관리자']],
+['의예과','의약','IS',['의사']],
+['약학과','의약','IC',['약사','제약 품질관리 담당','바이오 연구원']],
+['간호학과','의약','SI',['간호사']],
+['물리치료학과','의약','SR',['물리치료사']],
+['임상병리·방사선학과','의약','RI',['의료기사(임상병리·방사선)']],
+['수의예과','의약','IR',['수의사']],
+['식품공학·식품영양학과','농생명','IR',['식품 연구원','제약 품질관리 담당']],
+['농생명·스마트팜학과','농생명','RI',['스마트팜·농업 연구원','식품 연구원']],
+['시각·산업디자인학과','예체능','AR',['그래픽·브랜드 디자이너','UX/UI 디자이너','패션 디자이너']],
+['영상·연극영화학과','예체능','AE',['영상 PD·편집자','작가']],
+['패션디자인학과','예체능','AE',['패션 디자이너']],
+['만화애니메이션학과','예체능','AR',['웹툰·일러스트 작가','게임 기획자']],
+['게임학과','예체능','AI',['게임 기획자','프론트엔드·앱 개발자']],
+['항공운항학과','관광·항공','RI',['항공 조종사']],
+['항공서비스학과','관광·항공','SE',['객실승무원','호텔·관광 기획자']],
+['호텔관광경영학과','관광·항공','ES',['호텔·관광 기획자','객실승무원']],
+['조리과학과','관광·항공','RA',['셰프(조리사)','식품 연구원']],
+['사관학교·군사학과','공공','RE',['군 장교']]];
+const M=MR.map((r,i)=>({id:i,n:r[0],k:r[1],t:r[2],jobs:r[3].map(n=>JN[n]).filter(Boolean)}));
+const KC={인문:'#a8458f',사회:'#3c4a6b',상경:'#e89a00',교육:'#12b584',자연:'#2d7d9a',공학:'#2f66ff',의약:'#e8365d',농생명:'#3aa83f',예체능:'#ff3d9a','관광·항공':'#e2712b',공공:'#5b6378'};
+const CB={RI:'원리를 만드는 엔지니어형',RA:'손으로 디자인하는 메이커형',RS:'몸으로 돕는 실천가형',RE:'현장을 이끄는 지휘자형',RC:'시스템을 지키는 관리자형',IA:'상상하는 연구자형',IS:'사람을 살피는 과학자형',IE:'전략을 짜는 분석가형',IC:'빈틈없는 분석가형',AS:'마음을 움직이는 표현가형',AE:'무대를 만드는 크리에이터형',AC:'정교한 디자이너형',SE:'사람을 이끄는 멘토형',SC:'믿음직한 돌봄 전문가형',EC:'계획하는 경영자형'};
+// 좋아하는 과목 → 가산점을 줄 직무군 번호
+const SUBJ={국어:[13,10,12],수학:[1,9,14,3],영어:[13,15,10],사회:[10,9,11],과학:[14,7,8,5],정보:[1,2],체육:[11,15],'음악·미술':[12],'기술·가정':[4,6,8,15]};
+
+/* ───────────────────── 7. 상태와 저장 ───────────────────── */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tc=k=>`var(--${k})`;
+const KEY='career-cards-v2';
+let S={ans:Array(Q.length).fill(null),fc:Array(FC.length).fill(null),b:{},d:{},dq:[],fav:[],cmp:[],qi:0,rec:null,match:null,why:null};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({ans:S.ans,fc:S.fc,b:S.b,d:S.d,dq:S.dq,fav:S.fav}))}catch(e){}};
+const load=d=>{try{const v=d&&d.ans?d:JSON.parse(localStorage.getItem(KEY)||'{}');if(Array.isArray(v.ans)&&v.ans.length===Q.length)S.ans=v.ans;if(Array.isArray(v.fc)&&v.fc.length===FC.length)S.fc=v.fc;if(v.b)S.b=v.b;if(v.d&&Array.isArray(v.dq)){S.d=v.d;S.dq=v.dq.filter(a=>DQ[a])}SEQ=[...SEQ1,...S.dq.map(a=>['D',a])];if(Array.isArray(v.fav))S.fav=v.fav.filter(i=>J[i])}catch(e){}};
+const done=([t,i])=>t==='L'?S.ans[i]!=null:t==='F'?S.fc[i]!=null:t==='D'?S.d[i]!=null:(BQ[i].multi?(S.b[BQ[i].id]||[]).length>0:S.b[BQ[i].id]!=null);
+const answered=()=>SEQ.filter(done).length;
+const stage1Done=()=>SEQ1.every(done);
+// 2단계 질문을 DMAX개 다 했거나 더 물을 질문이 없으면 끝
+const coreDone=()=>stage1Done()&&S.dq.length>=DMAX&&S.dq.every(a=>S.d[a]!=null);
+
+/* ───────────────────── 8. 카드 그리기 ───────────────────── */
+function art(j,big){
+  if(j.img)return `<img src="${esc(j.img)}" alt="">`;
+  const c=G[j.g-1].c;let s=(j.id+7)*9301%2147483647,r=()=>((s=s*16807%2147483647)/2147483647);
+  let sh='';for(let k=0;k<7;k++){const x=r()*400,y=r()*300,R=30+r()*110,o=.12+r()*.22;sh+=k%2?`<circle cx="${x|0}" cy="${y|0}" r="${R|0}" fill="#fff" opacity="${o.toFixed(2)}"/>`:`<rect x="${x|0}" y="${y|0}" width="${R*1.4|0}" height="${R*1.4|0}" rx="${R*.3|0}" transform="rotate(${r()*90|0} ${x|0} ${y|0})" fill="#000" opacity="${(o*.6).toFixed(2)}"/>`}
+  const gid='g'+j.id+(big?'b':'');
+  return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient></defs><rect width="400" height="300" fill="${c}"/><rect width="400" height="300" fill="url(#${gid})"/>${sh}<text x="${big?370:380}" y="${big?250:280}" text-anchor="end" font-family="Wanted Sans Variable" font-weight="900" font-size="${big?150:120}" fill="#fff" opacity=".22">${esc(j.n[0])}</text></svg>`;
+}
+const tags=t=>[...t].map(k=>`<span class="tg" style="background:${tc(k)}">${k} ${TY[k].k}</span>`).join('');
+const heart=on=>`<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.1 3.3 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.7 0 6.1 3.6 4.6 7.2C19.5 16.4 12 21 12 21z" fill="${on?'#ff3d9a':'none'}" stroke="#fff" stroke-width="2"/></svg>`;
+const card=(j,why)=>{const m=S.match?.[j.id];return `<div style="position:relative"><button class="jc" data-job="${j.id}" aria-label="${esc(j.n)} 카드 열기"><div class="art">${art(j)}${m!=null?`<span class="match">일치 ${m}%</span>`:''}<span class="gl">${esc(G[j.g-1].n)}</span></div><div class="jb"><h3>${esc(j.n)}</h3><p>${why&&S.why?.[j.id]?esc(S.why[j.id].plus.slice(0,3).join(' · ')||j.one):esc(j.one)}</p><div class="tags">${tags(j.t)}<span class="ol ${j.o}">${OL[j.o]}</span><span class="ai ${j.ai}">${AIL[j.ai]}</span></div></div></button><button class="heart" data-fav="${j.id}" aria-label="${esc(j.n)} 찜하기" aria-pressed="${S.fav.includes(j.id)}">${heart(S.fav.includes(j.id))}</button></div>`};
+
+// 시작 화면: 여섯 유형 카드 부채꼴 + 숫자
+$('#fan').innerHTML=[...ORD].map((k,i)=>{const a=(i-2.5)*13;return `<div class="tc" style="background:${tc(k)};transform:translateX(-50%) rotate(${a}deg) translateY(${Math.abs(i-2.5)*8}px);animation-delay:${i*.08}s;z-index:${i}"><span class="K">${TY[k].k}형</span><span class="L">${k}</span><span class="N">${TY[k].n}</span></div>`}).join('');
+$('#stQ').textContent=TOTAL;$('#stM').textContent=M.length;$('#stJ').textContent=J.length;
+$('#meters').innerHTML=[...ORD].map(k=>`<div class="mt" id="m${k}"><i style="background:${tc(k)}"></i><span>${k} ${TY[k].k}</span></div>`).join('');
+
+/* ───────────────────── 9. 점수 계산 — 1단계 흥미 진단(RIASEC) ─────────────────────
+   척도 점수 L(0~100) = (합 − 문항수) / (문항수×4) × 100
+   양자택일 점수 F(0~100) = 이긴 횟수 / 그 유형이 나온 비교 수 × 100
+   유형 점수 = 0.6×L + 0.4×F (양자택일 응답이 없으면 L만 사용) */
+function scores(){
+  const sum={},cnt={},win={},seen={};for(const k of ORD){sum[k]=cnt[k]=win[k]=seen[k]=0}
+  Q.forEach((q,i)=>{if(S.ans[i]!=null){sum[q[1]]+=S.ans[i];cnt[q[1]]++}});
+  FC.forEach((f,i)=>{if(S.fc[i]!=null){seen[f[2]]++;seen[f[4]]++;win[S.fc[i]?f[4]:f[2]]++}});
+  const p={};for(const k of ORD){const L=cnt[k]?(sum[k]-cnt[k])/(cnt[k]*4)*100:null,F=seen[k]?win[k]/seen[k]*100:null;p[k]=Math.round(L==null&&F==null?0:L==null?F:F==null?L:.6*L+.4*F)}
+  return p;
+}
+// 결과 선명도: 6개 유형 점수의 표준편차. 평평할수록(“다 좋아요”) 흥미 적합도를 덜 믿는다.
+const spread=p=>{const m=[...ORD].reduce((s,k)=>s+p[k],0)/6;return Math.sqrt([...ORD].reduce((s,k)=>s+(p[k]-m)**2,0)/6)};
+const clarity=sd=>sd>=20?['선명','유형 차이가 뚜렷해요. 추천을 비교적 믿어도 돼요.']:sd>=12?['보통','상위 유형은 보이지만 차이가 크지 않아요. 상위 몇 개 직무군을 함께 보세요.']:['흐림','모든 유형 점수가 비슷해요. 흥미보다 2단계 조건 답이 순위를 더 많이 정했어요. 양자택일 질문을 다시 해 보거나 넓게 탐색하세요.'];
+// 직무 흥미코드 → 6차원 벡터. 첫 글자 3, 둘째 2, 셋째 1점을 주고, 홀랜드 육각형에서 이웃한 유형에 30%를 나눠 준다.
+function codeVec(t){const v={};for(const k of ORD)v[k]=0;const w=[3,2,1];[...t].forEach((k,i)=>{v[k]+=w[i];const x=ORD.indexOf(k);v[ORD[(x+1)%6]]+=w[i]*.3;v[ORD[(x+5)%6]]+=w[i]*.3});return v}
+function pearson(a,b){const ma=[...ORD].reduce((s,k)=>s+a[k],0)/6,mb=[...ORD].reduce((s,k)=>s+b[k],0)/6;let n=0,da=0,db=0;for(const k of ORD){n+=(a[k]-ma)*(b[k]-mb);da+=(a[k]-ma)**2;db+=(b[k]-mb)**2}return da&&db?n/Math.sqrt(da*db):0}
+// 흥미 적합도 C(0~1) = (상관계수 × 선명도 보정 + 1) / 2. 선명도 보정 = min(1, 표준편차/20)
+const interest=(t,p,sd)=>(pearson(p,codeVec(t))*Math.min(1,sd/20)+1)/2;
+
+/* ───────────────────── 9-2. 2단계 직무 판단 ─────────────────────
+   각 판단 항목의 일치도(0~1)를 구해 평균 A를 낸다. “상관없어요”는 계산에서 뺀다.
+   최종 일치도 = 100 × (0.6×흥미 C + 0.4×조건 A). 조건 답이 하나도 없으면 A=0.6으로 둔다. */
+const OPP={P:'T',T:'P',D:'I',I:'D'};
+const AGREE={
+ w:(a,j)=>a===j.w?1:OPP[a]===j.w?0:.45,
+ pl:(a,j)=>a===j.pl?1:.25,
+ m:(a,j)=>j.m==='-'?.6:a===j.m?1:0,
+ edu:(a,j)=>a==='Y'?1:j.edu==='Y'?.1:1,
+ lic:(a,j)=>a==='Y'?1:j.lic==='Y'?.2:1,
+ sh:(a,j)=>a==='Y'?1:j.sh==='Y'?.2:1,
+ st:(a,j)=>a==='A'?{A:1,M:.6,C:.15}[j.st]:{A:.35,M:.7,C:1}[j.st],
+ ai:(a,j)=>a==='Y'?1:{low:1,aug:.9,shift:.5,risk:.1}[j.ai]};
+// 사람이 읽는 이유 문구: [맞을 때, 안 맞을 때]
+const WHY={
+ w:{P:['사람을 직접 다루는 일','사람보다 다른 걸 다루는 일'],T:['물건·기계를 다루는 일','기계보다 다른 걸 다루는 일'],D:['숫자·자료를 다루는 일','자료보다 다른 걸 다루는 일'],I:['아이디어를 다루는 일','아이디어보다 다른 걸 다루는 일']},
+ pl:{O:['사무실·연구실에서 일해요','주로 사무실·연구실이 아닌 곳에서 일해요'],F:['현장·야외에서 일해요','현장보다 실내 근무가 많아요'],H:['사람을 만나는 곳에서 일해요','사람을 만나는 곳이 아닌 곳에서 일해요'],S:['작업실·스튜디오에서 일해요','작업실이 아닌 곳에서 일해요']}};
+function agreeOf(j){
+  const out=[];for(const a of S.dq){const v=S.d[a];if(v==null||v==='*')continue;out.push([a,AGREE[a](v,j)])}
+  const sb=S.b.b1||[];if(sb.length)out.push(['sub',sb.some(x=>(SUBJ[x]||[]).includes(j.g))?1:.3]);
+  return out;
+}
+function fitOf(j,p,sd){
+  const C=interest(j.t,p,sd),ag=agreeOf(j),A=ag.length?ag.reduce((s,x)=>s+x[1],0)/ag.length:.6;
+  return {s:Math.max(1,Math.min(99,Math.round(100*(.6*C+.4*A)))),C,ag};
+}
+// 맞는 이유·걸리는 점 문장 만들기
+function reasons(j,C,ag,p){
+  const plus=[],minus=[];
+  const top=[...ORD].sort((a,b)=>p[b]-p[a]).slice(0,2);
+  const hit=[...j.t].filter(k=>top.includes(k));
+  if(C>=.75)plus.push(`흥미 유형이 잘 맞아요(${hit.map(k=>TY[k].k).join('·')||j.t})`);else if(C<.5)minus.push('흥미 유형과는 거리가 있어요');
+  for(const [a,v] of ag){
+    if(a==='w')(v>=1?plus:v<=.45?minus:[]).push(v>=1?WHY.w[j.w][0]:WHY.w[S.d.w][1]);
+    if(a==='pl')(v>=1?plus:minus).push(v>=1?WHY.pl[j.pl][0]:WHY.pl[S.d.pl][1]);
+    if(a==='m'&&j.m!=='-')(v>=1?plus:minus).push(v>=1?(j.m==='M'?'수학·과학을 많이 써요':'읽고 쓰는 힘을 많이 써요'):(j.m==='M'?'수학·과학 비중이 커요':'국어·사회 비중이 커요'));
+    if(a==='edu'&&j.edu==='Y')(v>=1?plus:minus).push(v>=1?'긴 공부 기간도 괜찮다고 했어요':'대학 뒤에도 공부가 길어요');
+    if(a==='lic'&&j.lic==='Y')(v>=1?plus:minus).push(v>=1?'자격시험에 도전할 생각이 있어요':'국가시험·자격시험을 통과해야 해요');
+    if(a==='sh'&&j.sh==='Y')(v>=1?plus:minus).push(v>=1?'교대 근무도 괜찮다고 했어요':'교대·야간·주말 근무가 있어요');
+    if(a==='st')(v>=.7?plus:v<=.35?minus:[]).push(v>=.7?(j.st==='A'?'안정적인 편이에요':j.st==='C'?'도전적인 일이에요':'안정과 도전 사이예요'):(j.st==='C'?'수입·자리가 불안정할 수 있어요':'안정적이지만 도전은 적어요'));
+    if(a==='ai'&&v<=.5)minus.push(j.ai==='risk'?'AI로 인력 축소 우려가 있어요':'AI로 일하는 방식이 크게 바뀌어요');
+    if(a==='sub')(v>=1?plus:[]).push('좋아하는 과목과 이어져요');
+  }
+  return {plus,minus};
+}
+// 다음 2단계 질문 고르기: 지금 점수 기준 상위 POOL개 후보에서, 답에 따라 후보가 가장 고르게 갈리는(엔트로피가 큰) 속성을 고른다.
+function nextDQ(){
+  const p=scores(),sd=spread(p);
+  const pool=J.map(j=>({j,s:fitOf(j,p,sd).s})).sort((a,b)=>b.s-a.s).slice(0,POOL);
+  const key={w:j=>j.w,pl:j=>j.pl,m:j=>j.m==='-'?null:j.m,edu:j=>j.edu,lic:j=>j.lic,sh:j=>j.sh,st:j=>j.st,ai:j=>j.ai==='risk'||j.ai==='shift'?'x':'o'};
+  let best=null,bh=-1;
+  for(const a of Object.keys(DQ)){if(S.dq.includes(a))continue;
+    const c={};let tot=0;for(const {j,s} of pool){const v=key[a](j);if(v==null)continue;c[v]=(c[v]||0)+s;tot+=s}
+    let h=0;for(const v in c){const q=c[v]/tot;h-=q*Math.log2(q)}
+    if(h>bh){bh=h;best=a}}
+  return bh>0.2?best:null;
+}
+// 1단계가 끝났으면 2단계 질문을 하나 붙인다. 붙였으면 true
+function growStage2(){if(S.dq.length>=DMAX)return false;const a=nextDQ();if(!a){while(S.dq.length<DMAX){const r=Object.keys(DQ).find(x=>!S.dq.includes(x));if(!r)break;S.dq.push(r);S.d[r]='*'}SEQ=[...SEQ1,...S.dq.map(x=>['D',x])];return false}S.dq.push(a);SEQ.push(['D',a]);save();return true}
+const majorFit=(m,p,sd,jm)=>Math.round(.6*100*interest(m.t,p,sd)+.4*Math.max(0,...m.jobs.map(j=>jm[j.id])));
+function meters(){const p=scores();for(const k of ORD){const m=$('#m'+k);m.querySelector('i').style.height=p[k]+'%';m.classList.toggle('lit',p[k]>45)}}
+
+/* ───────────────────── 10. 설문 화면 ───────────────────── */
+function renderQ(){
+  const [t,i]=SEQ[S.qi];
+  $('#qLab').textContent=`${Math.min(S.qi+1,TOTAL)} / ${TOTAL}`;$('#qBar').style.width=Math.min(100,answered()/TOTAL*100)+'%';
+  let h;
+  if(t==='L'){const [txt,k]=Q[i];$('#qHint').textContent='1단계 흥미 진단 · 숫자키 1~5';
+    h=`<div class="qcard in" style="background:${tc(k)}"><span class="qn">생활 질문</span><h2>${esc(txt)}</h2><span class="small" style="color:#fff;opacity:.85">잘하는지가 아니라, 좋아하는지 골라 주세요</span><span class="deco">${k}</span></div><div class="opts">${OPT.map((o,v)=>`<button class="op${S.ans[i]===v+1?' sel':''}" data-v="${v+1}"><span class="dot" style="width:${10+v*5}px;height:${10+v*5}px"></span>${o}</button>`).join('')}</div>`}
+  else if(t==='F'){const f=FC[i];$('#qHint').textContent='1단계 흥미 진단 · 숫자키 1·2';
+    h=`<div class="qcard vs in"><span class="qn">둘 중 하나만 · ${i+1} / ${FC.length}</span><h2>${esc(f[0])}</h2><span class="small" style="color:#fff;opacity:.85">둘 다 좋아도, 조금이라도 더 끌리는 쪽을 골라 주세요</span><span class="deco">VS</span></div><div class="pair">${[1,3].map((x,v)=>`<button class="pc${S.fc[i]===v?' sel':''}" data-p="${v}"><b>${v+1}</b>${esc(f[x])}</button>`).join('')}</div>`}
+  else if(t==='D'){const d=DQ[i],n=S.dq.indexOf(i)+1;$('#qHint').textContent='2단계 직무 좁히기';
+    const p=scores(),sd=spread(p),top=J.map(j=>({j,s:fitOf(j,p,sd).s})).sort((a,b)=>b.s-a.s).slice(0,3);
+    h=`<div class="qcard in" style="background:linear-gradient(135deg,#0d1b4d,#2f66ff)"><span class="qn">2단계 직무 좁히기 · ${n} / ${DMAX}</span><h2>${esc(d.q)}</h2><span class="small" style="color:#fff;opacity:.85">지금 상위 후보: ${top.map(x=>esc(x.j.n)).join(', ')}</span><span class="deco">?</span></div><div class="chips">${d.o.map(([lab,code])=>`<button class="chip${S.d[i]===code?' sel':''}" data-d="${code}">${esc(lab)}</button>`).join('')}</div>`}
+  else{const b=BQ[i],cur=S.b[b.id];$('#qHint').textContent='1단계 마무리';
+    h=`<div class="qcard in" style="background:var(--ink);color:var(--bg)"><span class="qn">1단계 마무리</span><h2>${esc(b.q)}</h2><span class="deco">+</span></div><div class="chips">${b.o.map(o=>{const lab=Array.isArray(o)?o[0]:o;const on=b.multi?(cur||[]).includes(lab):cur===lab;return `<button class="chip${on?' sel':''}" data-b="${esc(lab)}">${esc(lab)}</button>`}).join('')}</div>${b.multi?`<button class="btn" id="bNext" style="margin-top:16px">${(cur||[]).length?'다음':'건너뛰기'}</button>`:''}`}
+  $('#qBox').innerHTML=h;meters();
+}
+function next(){
+  // 1단계 마지막 문항 다음, 또는 2단계 문항 다음에는 2단계 질문을 새로 고른다
+  if(S.qi>=SEQ.length-1&&stage1Done())growStage2();
+  if(S.qi<SEQ.length-1){S.qi++;const c=$('#qBox .qcard');if(c){c.classList.add('out');setTimeout(renderQ,200)}else renderQ();return}
+  save();if(coreDone())go('result');else{const f=SEQ.findIndex(x=>!done(x));S.qi=f<0?SEQ.length-1:f;renderQ()}
+}
+const pickL=v=>{S.ans[SEQ[S.qi][1]]=v;save();meters();setTimeout(next,160)};
+const pickF=v=>{S.fc[SEQ[S.qi][1]]=v;save();meters();setTimeout(next,180)};
+$('#qBox').addEventListener('click',e=>{
+  const o=e.target.closest('.op');if(o){o.classList.add('sel');pickL(+o.dataset.v);return}
+  const pc=e.target.closest('.pc');if(pc){pc.classList.add('sel');pickF(+pc.dataset.p);return}
+  const dd=e.target.closest('[data-d]');if(dd){S.d[SEQ[S.qi][1]]=dd.dataset.d;save();dd.classList.add('sel');setTimeout(next,160);return}
+  const c=e.target.closest('.chip');if(c){const b=BQ[SEQ[S.qi][1]];if(b.multi){let a=S.b[b.id]||[];a=a.includes(c.dataset.b)?a.filter(x=>x!==c.dataset.b):[...a,c.dataset.b].slice(-b.multi);S.b[b.id]=a;save();renderQ()}else{S.b[b.id]=c.dataset.b;save();c.classList.add('sel');setTimeout(next,160)}return}
+  if(e.target.id==='bNext')next();
+});
+function resetAll(){S.ans=Array(Q.length).fill(null);S.fc=Array(FC.length).fill(null);S.b={};S.d={};S.dq=[];SEQ=[...SEQ1];S.qi=0;S.match=S.rec=S.mmatch=S.why=null;save()}
+$('#qBack').onclick=()=>{if(S.qi>0){S.qi--;renderQ()}};
+$('#qReset').onclick=()=>{resetAll();renderQ()};
+document.addEventListener('keydown',e=>{
+  if(!$('#v-quiz').classList.contains('on')||$('#dlg').open)return;
+  const t=SEQ[S.qi][0];
+  if(t==='L'&&/^[1-5]$/.test(e.key))pickL(+e.key);
+  else if(t==='F'&&/^[12]$/.test(e.key))pickF(+e.key-1);
+  else if(e.key==='ArrowLeft'&&S.qi>0){S.qi--;renderQ()}
+});
+
+/* ───────────────────── 11. 결과 화면 ─────────────────────
+   직무 순위: 최종 일치도 순. 다만 상위 8장에는 같은 직무군이 최대 3장까지만 들어가게 해서 한쪽으로 쏠리지 않게 한다. */
+function pickDiverse(list,n,cap){const out=[],cnt={};for(const x of list){if(out.length>=n)break;if((cnt[x.g]||0)>=cap)continue;cnt[x.g]=(cnt[x.g]||0)+1;out.push(x)}return out}
+const tier=s=>s>=85?'매우 잘 맞음':s>=72?'잘 맞음':s>=58?'보통':'덜 맞음';
+function result(){
+  if(!coreDone()){const n=answered();$('#resBox').innerHTML=`<div><h2 style="font-size:40px">아직 카드가 다 안 모였어요</h2><p>${TOTAL}개 질문 중 ${n}개에 답했어요. 나머지를 마치면 결과 카드가 열려요.</p><button class="btn" data-go="quiz">이어서 하기</button></div><div></div>`;$('#resMaj').innerHTML='';$('#resCards').innerHTML='';$('#resJobsWrap').hidden=true;return}
+  $('#resJobsWrap').hidden=false;
+  const p=scores(),sd=spread(p),[cl,clMsg]=clarity(sd);
+  const club=(BQ[1].o.find(o=>o[0]===S.b.b2)||[])[1];
+  const rk=[...ORD].sort((a,b)=>p[b]-p[a]||(b===club)-(a===club)||ORD.indexOf(a)-ORD.indexOf(b));
+  const t1=rk[0],t2=rk[1],key=[t1,t2].sort((a,b)=>ORD.indexOf(a)-ORD.indexOf(b)).join('');
+  // 직무별 최종 일치도와 이유
+  const jm={},why={};J.forEach(j=>{const f=fitOf(j,p,sd);jm[j.id]=f.s;why[j.id]=reasons(j,f.C,f.ag,p)});S.match=jm;S.why=why;
+  const ranked=[...J].sort((a,b)=>jm[b.id]-jm[a.id]);
+  const top8=pickDiverse(ranked,8,3);S.rec=pickDiverse(ranked,16,4).map(j=>j.id);
+  const mm=M.map(m=>({m,s:majorFit(m,p,sd,jm)})).sort((a,b)=>b.s-a.s);S.mmatch=Object.fromEntries(mm.map(x=>[x.m.id,x.s]));
+  const fam=[...new Set(top8.map(j=>j.g))].slice(0,4);
+  const nTier=t=>J.filter(j=>tier(jm[j.id])===t).length;
+  // 육각형 레이더
+  const cx=150,cy=150,R=100,pt=(k,v)=>{const a=-Math.PI/2+ORD.indexOf(k)*Math.PI/3;return [cx+Math.cos(a)*R*v,cy+Math.sin(a)*R*v]};
+  const poly=[...ORD].map(k=>pt(k,Math.max(p[k],4)/100).map(n=>n.toFixed(1)).join(',')).join(' ');
+  const grid=[.33,.66,1].map(v=>`<polygon points="${[...ORD].map(k=>pt(k,v).join(',')).join(' ')}" fill="none" stroke="var(--ln)"/>`).join('');
+  const labs=[...ORD].map(k=>{const [x,y]=pt(k,1.25);return `<text x="${x}" y="${y+5}" text-anchor="middle" style="fill:${tc(k)}">${k} ${TY[k].k}</text>`}).join('');
+  const ans2=S.dq.filter(a=>S.d[a]&&S.d[a]!=='*').map(a=>DQ[a].o.find(o=>o[1]===S.d[a])[0].split(' — ')[0]);
+  $('#resBox').innerHTML=`<div class="rc"><div class="rcard" id="rcard" style="background:linear-gradient(145deg,${tc(t1)},${tc(t2)})"><div><span style="font-weight:700;opacity:.9">내 진로 카드 · 결과 선명도 ${cl}</span></div><div><div class="code">${t1}${t2}</div><h2>${esc(CB[key])}</h2><p>${esc(TY[t1].n)} + ${esc(TY[t2].n)}. ${esc(TY[t1].d)}이고, ${esc(TY[t2].k)}형의 성향도 강해요.</p></div></div></div>
+  <div><div class="radar"><svg viewBox="0 0 300 300" role="img" aria-label="유형별 점수 육각형">${grid}<polygon points="${poly}" style="fill:color-mix(in srgb, var(--${t1}) 35%, transparent);stroke:var(--${t1})" stroke-width="3"/>${labs}</svg></div>
+  <div class="rows">${rk.map(k=>`<div class="row"><span>${k} ${TY[k].k}</span><div class="tr"><i style="width:${p[k]}%;background:${tc(k)}"></i></div><span class="v">${p[k]}</span></div>`).join('')}</div>
+  <div class="note"><b>결과 선명도: ${cl}</b> — ${clMsg}<br><b>2단계에서 고른 조건</b>: ${ans2.length?ans2.map(esc).join(' / '):'모두 “상관없어요”'}<br><b>81개 직무 분포</b>: 매우 잘 맞음 ${nTier('매우 잘 맞음')} · 잘 맞음 ${nTier('잘 맞음')} · 보통 ${nTier('보통')} · 덜 맞음 ${nTier('덜 맞음')}</div>
+  <h3 style="margin-top:18px">먼저 볼 직무군</h3><div class="gchips">${fam.map(g=>`<button class="gchip" style="background:${G[g-1].c}" data-group="${g}">${esc(G[g-1].n)}</button>`).join('')}</div>
+  <div class="racts"><button class="btn" data-go="cards" data-rec="1">추천 직무 16장 보기</button><button class="btn ghost" id="copyRes">결과 복사하기</button><button class="btn ghost" id="redo">다시 하기</button></div></div>`;
+  $('#resMaj').innerHTML=`<h3 style="font-size:26px;margin-bottom:6px">일치도가 높은 전공</h3><p class="small" style="margin:0 0 14px">전공 일치도 = 전공 흥미코드 적합도 60% + 연결된 직무 중 최고 일치도 40%</p><div class="mgrid" style="padding-bottom:24px">${mm.slice(0,6).map(x=>majorTile(x.m)).join('')}</div><button class="btn ghost" data-go="majors" data-rec="1" style="margin-bottom:28px">전공 순위 전체 보기</button>`;
+  $('#resJobsWrap').querySelector('h3').innerHTML='일치도가 높은 직무 카드 <span class="small" style="font-family:Wanted Sans Variable,sans-serif">흥미 60% + 2단계 조건 40% · 같은 직무군은 3장까지</span>';
+  $('#resCards').innerHTML=top8.map(j=>card(j,1)).join('');
+  const rc=$('#rcard');rc.onpointermove=e=>{const b=rc.getBoundingClientRect(),x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;rc.style.transform=`rotateY(${x*14}deg) rotateX(${-y*14}deg)`;rc.style.setProperty('--hx',(x+.5)*100+'%')};rc.onpointerleave=()=>{rc.style.transform=''};
+  $('#copyRes').onclick=async e=>{const txt=`내 진로 카드: ${t1}${t2} ${CB[key]} (선명도 ${cl})\n${rk.map(k=>`${TY[k].k} ${p[k]}`).join(' / ')}\n잘 맞는 전공: ${mm.slice(0,5).map(x=>`${x.m.n}(${x.s}%)`).join(', ')}\n잘 맞는 직무: ${top8.slice(0,5).map(j=>`${j.n}(${jm[j.id]}%)`).join(', ')}`;try{await navigator.clipboard.writeText(txt);e.target.textContent='복사됐어요'}catch(_){e.target.textContent='복사가 막혔어요'}};
+  $('#redo').onclick=()=>{resetAll();go('quiz')};
+  $('#navRes').hidden=false;
+}
+
+/* ───────────────────── 12. 직무 카드 도감 ───────────────────── */
+let F='all';
+function deck(){
+  const fl=[['all',`전체 ${J.length}장`],...(S.rec?[['rec','내 추천 16장']]:[]),['fav',`찜 ${S.fav.length}`],...G.map((g,i)=>[String(i+1),g.n])];
+  $('#filters').innerHTML=fl.map(([v,l])=>`<button class="chip${F===v?' sel':''}" role="tab" aria-selected="${F===v}" data-f="${v}">${esc(l)}</button>`).join('');
+  $('#legend').innerHTML='AI 영향(2026 예측): '+Object.entries(AIL).map(([k,v])=>`<span class="ai ${k}">${v}</span>`).join('');
+  let list=F==='rec'?S.rec.map(i=>J[i]):J.filter(j=>F==='all'||(F==='fav'?S.fav.includes(j.id):j.g===+F));
+  if(S.match&&F!=='rec')list=[...list].sort((a,b)=>S.match[b.id]-S.match[a.id]);
+  $('#deckTitle').textContent=F==='all'?'직무 카드':F==='rec'?'내 추천 직무':F==='fav'?'찜한 카드':G[+F-1].n;
+  $('#grid').innerHTML=list.length?list.map(card).join(''):`<div class="note" style="grid-column:1/-1">아직 찜한 카드가 없어요. 카드 오른쪽 위 하트를 눌러 후보를 모아 보세요.</div>`;
+  $('#favN').textContent=S.fav.length;
+}
+$('#filters').addEventListener('click',e=>{const c=e.target.closest('[data-f]');if(c){F=c.dataset.f;deck()}});
+
+/* ───────────────────── 13. 전공 도감 ───────────────────── */
+let MF='all';
+const majorTile=m=>{const s=S.mmatch?.[m.id];return `<div class="mj" style="--mc:${KC[m.k]||'#888'}"><h3>${esc(m.n)}${s!=null?`<span class="pct">${s}%</span>`:`<small>${esc(m.k)}</small>`}</h3><div class="tags">${tags(m.t)}${s!=null?`<span class="ol">${esc(m.k)}</span>`:''}</div><div class="jl">${m.jobs.map(j=>`<button data-job="${j.id}">${esc(j.n)}</button>`).join('')}</div></div>`};
+function majors(){
+  const ks=[...new Set(M.map(m=>m.k))];
+  const fl=[['all',`전체 ${M.length}개`],...(S.mmatch?[['rec','내 일치도 순']]:[]),...ks.map(k=>[k,k])];
+  if(MF==='rec'&&!S.mmatch)MF='all';
+  $('#mfilters').innerHTML=fl.map(([v,l])=>`<button class="chip${MF===v?' sel':''}" role="tab" aria-selected="${MF===v}" data-mf="${esc(v)}">${esc(l)}</button>`).join('');
+  let list=M.filter(m=>MF==='all'||MF==='rec'||m.k===MF);
+  if(S.mmatch&&MF!=='all')list=[...list].sort((a,b)=>S.mmatch[b.id]-S.mmatch[a.id]);
+  $('#majTitle').textContent=MF==='rec'?'내 일치도 순 전공':MF==='all'?'전공 도감':MF+' 계열';
+  $('#mgrid').innerHTML=list.map(majorTile).join('');
+}
+$('#mfilters').addEventListener('click',e=>{const c=e.target.closest('[data-mf]');if(c){MF=c.dataset.mf;majors()}});
+
+/* ───────────────────── 14. 직무 상세 창 ───────────────────── */
+let cur=0;const dlg=$('#dlg');
+function open(id){cur=id;const j=J[id],g=G[j.g-1],f=S.fav.includes(id),inC=S.cmp.includes(id),m=S.match?.[id],w=S.why?.[id];
+  const rel=M.filter(x=>x.jobs.includes(j)).map(x=>x.n);
+  // 섹션 틀: 제목(색 막대 + 굵은 제목 + 보조 설명) / 내용 카드
+  const sec=(t,sub,body)=>`<section class="ds"><h3 class="dt"><i style="background:${g.c}"></i>${t}${sub?`<small>${sub}</small>`:''}</h3>${body}</section>`;
+  // 라벨-값 행: 라벨은 작은 회색, 값은 본문
+  const kv=rows=>`<div class="kv">${rows.filter(Boolean).map(([k,v])=>`<div class="kr"><span class="kk">${k}</span><div class="vv">${v}</div></div>`).join('')}</div>`;
+  const chips=a=>`<div class="subs">${a.map(s=>`<span>${esc(s)}</span>`).join('')}</div>`;
+  dlg.innerHTML=`<button class="x" data-close aria-label="닫기">×</button><div class="dh" style="background:${g.c}">${art(j,1)}<span class="dg">${esc(g.n)}</span><h2>${esc(j.n)}</h2><p>${esc(j.one)}</p><div class="tags" style="margin-top:12px">${tags(j.t)}</div></div>
+  <div class="glance">
+    ${m!=null?`<div class="gl1"><span>나와 일치</span><b class="px">${m}%</b><em>${tier(m)}</em></div>`:''}
+    <div class="gl1"><span>고용 전망</span><b>${OL[j.o]}</b></div>
+    <div class="gl1"><span>AI 영향</span><b>${AIL[j.ai]}</b></div>
+    <div class="gl1"><span>급여 수준</span><b><i class="px">${payBar(j.n)}</i> ${PAYL[PAY[j.n]||2]}</b></div>
+  </div>
+  <div class="db">
+  ${w?sec('내 설문 결과로 보면','설문 답을 바탕으로 계산했어요',`<div class="two"><div class="pane g"><h4>맞는 이유</h4><ul>${w.plus.map(x=>`<li>${esc(x)}</li>`).join('')||'<li>—</li>'}</ul></div><div class="pane h"><h4>걸리는 점</h4><ul>${w.minus.map(x=>`<li>${esc(x)}</li>`).join('')||'<li>특별히 없어요</li>'}</ul></div></div>`):''}
+  ${sec('어떤 일을 하나요?','',`<div class="card2"><h4>이 일의 하루</h4><ol class="tl">${j.day.map(d=>`<li>${esc(d)}</li>`).join('')}</ol></div>${kv([['하위 세부 직업',chips(j.subs)],['헷갈리는 직무',esc(j.conf)]])}`)}
+  ${sec('나랑 맞는 직업일까?','',`${kv([['필요한 것',esc(j.need)]])}<div class="two"><div class="pane g"><h4>이런 사람에게 맞을 수 있어요</h4><p>${esc(j.good)}</p></div><div class="pane h"><h4>이런 점은 힘들 수 있어요</h4><p>${esc(j.hard)}</p></div></div>`)}
+  ${sec('어떻게 될 수 있나요?','',kv([['되는 길',esc(j.path)],['관련 전공',rel.length?chips(rel):'전공 무관'],['고2 과목',esc(g.g2)],['고3 과목',esc(g.g3)],['대학 권장과목',`<span class="small">${esc(g.u)}</span>`]]))}
+  ${sec('앞으로는 어떨까요?','전망과 AI 영향은 2026년 기준 자료와 예측이에요',kv([['고용 전망',`<span class="ol ${j.o}">${OL[j.o]}</span> ${esc(j.on)}`],['AI 영향',`<span class="ai ${j.ai}">${AIL[j.ai]}</span> <span class="basis">${j.aib==='r'?'근거 자료 있음':'추정'}</span><br>${esc(j.ait)}`],['급여 수준',`<b class="px">${payBar(j.n)}</b> ${PAYL[PAY[j.n]||2]}${PAYV.has(j.n)?' <span class="ol">사람마다 편차 큼</span>':''}<br><span class="small">전체 직장인과 비교한 대략적인 위치예요. 기업 규모·경력·지역에 따라 차이가 커요.</span>`]]))}
+  ${sec('지금 해볼 것','학교나 집에서 바로 해 볼 수 있는 활동',`<div class="card2"><p class="todo">${esc(j.tr)}</p></div>`)}
+  ${sec('현장 영상 보기','유튜브 검색 결과로 연결돼요',`<div class="card2"><div class="ytl"><a href="${yt(yq(j)+' 브이로그 하루')}" target="_blank" rel="noopener">▶ ${esc(yq(j))} 하루 브이로그</a><a href="${yt(yq(j)+' 현직자 인터뷰 하는 일')}" target="_blank" rel="noopener">▶ 현직자 인터뷰</a></div><span class="small">광고·학원 홍보 영상도 섞여 있으니 현직자가 직접 찍은 영상을 골라 보세요.</span></div>`)}
+  </div>
+  <div class="da"><button class="btn" data-favd="${id}">${f?'찜 취소':'찜하기'}</button><button class="btn ghost" data-cmpd="${id}">${inC?'비교에서 빼기':'비교에 담기'}</button><button class="btn ghost" data-step="-1" aria-label="이전 카드">이전</button><button class="btn ghost" data-step="1" aria-label="다음 카드">다음</button></div>`;
+  if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
+dlg.addEventListener('click',e=>{
+  if(e.target===dlg||e.target.closest('[data-close]'))return dlg.close();
+  const fv=e.target.closest('[data-favd]');if(fv){toggleFav(+fv.dataset.favd);open(cur)}
+  const cm=e.target.closest('[data-cmpd]');if(cm){toggleCmp(+cm.dataset.cmpd);open(cur)}
+  const st=e.target.closest('[data-step]');if(st)open((cur+ +st.dataset.step+J.length)%J.length);
+});
+dlg.addEventListener('keydown',e=>{if(e.key==='ArrowRight')open((cur+1)%J.length);if(e.key==='ArrowLeft')open((cur-1+J.length)%J.length)});
+function toggleFav(id){S.fav=S.fav.includes(id)?S.fav.filter(x=>x!==id):[...S.fav,id];save();$('#favN').textContent=S.fav.length;document.querySelectorAll(`[data-fav="${id}"]`).forEach(b=>{b.innerHTML=heart(S.fav.includes(id));b.setAttribute('aria-pressed',S.fav.includes(id))});if(F==='fav')deck()}
+function toggleCmp(id){S.cmp=S.cmp.includes(id)?S.cmp.filter(x=>x!==id):[...S.cmp,id].slice(-3);tray()}
+function tray(){$('#tray').hidden=!S.cmp.length;$('#trayTxt').textContent=`비교: ${S.cmp.map(i=>J[i].n).join(', ')} (최대 3장)`}
+$('#cmpClr').onclick=()=>{S.cmp=[];tray()};
+$('#cmpBtn').onclick=()=>{const js=S.cmp.map(i=>J[i]);const rows=[['흥미 유형',j=>j.t],['한 줄',j=>j.one],['필요한 것',j=>j.need],['맞을 수 있어요',j=>j.good],['힘들 수 있어요',j=>j.hard],['되는 길',j=>j.path],['고용 전망',j=>OL[j.o]],['AI 영향',j=>AIL[j.ai]+' — '+j.ait],['급여 수준',j=>PAYL[PAY[j.n]||2]+(PAYV.has(j.n)?' (편차 큼)':'')],...(S.match?[['나와 일치',j=>S.match[j.id]+'%']]:[])];
+  const d=$('#cmpDlg');d.innerHTML=`<button class="x" data-close style="background:var(--sf);color:var(--ink)" aria-label="닫기">×</button><div class="cmp"><h2 style="font-size:32px;margin-bottom:12px">직무 비교</h2><table><thead><tr><th></th>${js.map(j=>`<th style="color:${G[j.g-1].c};font-size:17px">${esc(j.n)}</th>`).join('')}</tr></thead><tbody>${rows.map(([l,f])=>`<tr><th>${l}</th>${js.map(j=>`<td>${esc(f(j))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;d.showModal()};
+$('#cmpDlg').addEventListener('click',e=>{if(e.target.id==='cmpDlg'||e.target.closest('[data-close]'))e.currentTarget.close()});
+
+/* ───────────────────── 15. 공통 클릭 처리와 화면 전환 ───────────────────── */
+document.addEventListener('click',e=>{
+  if(e.target.closest('dialog'))return;
+  const h=e.target.closest('.heart');if(h){toggleFav(+h.dataset.fav);return}
+  const c=e.target.closest('[data-job]');if(c){open(+c.dataset.job);return}
+  const gc=e.target.closest('[data-group]');if(gc){F=gc.dataset.group;go('cards');return}
+  const g=e.target.closest('[data-go]');if(g){if(g.dataset.fav)F='fav';if(g.dataset.rec){if(g.dataset.go==='majors')MF='rec';else F='rec'}go(g.dataset.go)}
+});
+const VIEWS={start:1,quiz:1,result:1,cards:1,majors:1};
+function go(v,noHash){v=VIEWS[v]?v:'start';
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  document.querySelectorAll('.nav').forEach(n=>(n.dataset.go===v&&!n.dataset.fav)?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current'));
+  if(v==='quiz'){if(S.qi>=SEQ.length)S.qi=SEQ.length-1;if(done(SEQ[S.qi])){const f=SEQ.findIndex(x=>!done(x));if(f>=0)S.qi=f;else if(stage1Done()&&!coreDone()&&growStage2())S.qi=SEQ.length-1}renderQ()}
+  if(v==='result')result();
+  if(v==='cards'){if(F==='rec'&&!S.rec)F='all';deck()}
+  if(v==='majors')majors();
+  if(!noHash&&location.hash!=='#'+v){try{history.replaceState(null,'','#'+v)}catch(e){/* srcdoc 미리보기 등 주소를 바꿀 수 없는 환경에서는 무시 */}}window.scrollTo(0,0)}
+window.addEventListener('hashchange',()=>go(location.hash.slice(1),1));
+
+function start(d){load(d);if(coreDone()){$('#navRes').hidden=false;result()}const f=SEQ.findIndex(x=>!done(x));S.qi=f<0?SEQ.length-1:f;$('#startBtn').textContent=answered()>0&&!coreDone()?'이어서 하기':'설문 시작하기';$('#favN').textContent=S.fav.length;go(location.hash.slice(1)||'start',1)}
+window.claude?.hot?.snapshot?.(()=>({ans:S.ans,fc:S.fc,b:S.b,d:S.d,dq:S.dq,fav:S.fav}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
