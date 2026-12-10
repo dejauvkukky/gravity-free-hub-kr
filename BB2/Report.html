@@ -100,34 +100,45 @@
     <!-- LEFT PANEL: Template, Daily Input, AI Prompt -->
     <section class="lg:col-span-5 space-y-5 no-print">
 
-      <!-- Step 1: HWPX Template Upload -->
+      <!-- Step 1: HWPX Template Auto-Check -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
         <div class="flex items-center justify-between mb-3">
           <div class="flex items-center gap-2">
             <span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">1</span>
-            <h2 class="font-bold text-slate-800 text-sm">HWPX 양식 파일 등록</h2>
+            <h2 class="font-bold text-slate-800 text-sm">HWPX 양식 파일 확인</h2>
           </div>
-          <span id="templateBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium">미등록</span>
+          <span id="templateBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">확인 중...</span>
         </div>
 
-        <div id="hwpxDropzone"
-             class="border-2 border-dashed border-slate-300 hover:border-blue-400 rounded-lg p-4 text-center cursor-pointer transition bg-slate-50/70"
-             onclick="document.getElementById('hwpxInput').click()">
-          <input type="file" id="hwpxInput" accept=".hwpx" class="hidden" onchange="handleHwpxUpload(event)" />
-          <div class="text-2xl mb-1">📄</div>
-          <p class="text-xs font-medium text-slate-700" id="templateStatusText">
-            첨부하신 <strong>실습일지 양식(.hwpx)</strong>을 클릭하거나 드래그해서 올려주세요.
-          </p>
-          <p class="text-[11px] text-slate-500 mt-1">한 번 등록하면 브라우저에 자동 저장되어 매일 재사용됩니다.</p>
-        </div>
+        <div id="templateStatusBox" class="rounded-lg p-3.5 border border-slate-200 bg-slate-50/80 space-y-2">
+          <div class="flex items-start gap-2.5">
+            <span id="templateStatusIcon" class="text-lg leading-none mt-0.5">📄</span>
+            <div class="min-w-0 flex-1">
+              <p class="text-[11px] text-slate-500">동일 경로 기준 양식 파일</p>
+              <p class="text-xs font-bold text-slate-800 break-all mt-0.5">[사복_일지] 실습 일지 자료 양식_2026.11.23.월요일_박길순.hwpx</p>
+              <p id="templateStatusText" class="text-[11px] text-slate-600 mt-1 leading-relaxed">
+                동일 경로에서 양식 파일을 확인하고 있습니다...
+              </p>
+            </div>
+          </div>
 
-        <div id="templateActions" class="hidden mt-3 flex items-center justify-between gap-2 text-xs">
-          <button onclick="inspectHwpxTemplate()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md font-medium transition">
-            🔍 양식 인식 점검
-          </button>
-          <button onclick="clearSavedTemplate()" class="px-2.5 py-1.5 text-rose-600 hover:bg-rose-50 rounded-md font-medium transition">
-            양식 삭제
-          </button>
+          <input type="file" id="fallbackHwpxInput" accept=".hwpx" class="hidden" onchange="handleFallbackFileLink(event)" />
+
+          <div class="pt-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 text-xs">
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="autoCheckSampleHwpx(true)" class="px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-md font-medium transition">
+                🔄 경로 다시 확인
+              </button>
+              <button type="button" id="fallbackLinkBtn" onclick="document.getElementById('fallbackHwpxInput').click()"
+                      class="hidden px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-md font-medium transition">
+                📂 동일 경로 파일 1회 연결
+              </button>
+            </div>
+            <button type="button" id="inspectBtn" onclick="inspectHwpxTemplate()"
+                    class="hidden px-2.5 py-1 bg-slate-200/80 hover:bg-slate-200 text-slate-700 rounded-md font-medium transition">
+              🔍 양식 인식 점검
+            </button>
+          </div>
         </div>
         <div id="templateInspectBox" class="hidden mt-3 p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1"></div>
       </div>
@@ -421,182 +432,12 @@
 
   <script>
     // =========================================================================
-    // 1. DEFAULT DATA & CONTEXT EXTRACTED FROM 실습일지.pdf (DAYS 1 ~ 11)
+    // 3. SAMPLE HWPX AUTO-CHECK & LOCAL CACHE STORAGE
     // =========================================================================
-    const DEFAULT_SLOTS = [
-      { time: '09:00\n10:00', matchHour: '09:00', title: '오전 송영\n보조', content: '' },
-      { time: '10:00\n11:00', matchHour: '10:00', title: '아침조회,\n건강 체조', content: '' },
-      { time: '11:00\n12:00', matchHour: '11:00', title: '점심식사 준비,\n구강관리 지원', content: '' },
-      { time: '12:00\n13:00', matchHour: '12:00', title: '실습생 점심', content: '실습생 점심시간' },
-      { time: '13:00\n14:00', matchHour: '13:00', title: '1교시\n프로그램 보조', content: '' },
-      { time: '14:00\n15:00', matchHour: '14:00', title: '2교시\n프로그램 보조', content: '' },
-      { time: '15:00\n16:00', matchHour: '15:00', title: '3교시\n프로그램', content: '' },
-      { time: '16:00\n17:00', matchHour: '16:00', title: '오후 송영 준비 보조,\n오후 송영 보조', content: '' },
-      { time: '17:00~\n18:00', matchHour: '17:00', title: '실습일지 작성 및\n익일준비', content: '' }
-    ];
-
-    const REF_DAYS = [
-      { day: 1, date: '11/23', goal: '일상생활 지원 및 프로그램 보조 및 오리엔테이션', programs: '수와 도형, 힐링교실(시·색칠), 전산인지(패드·펜토미노)' },
-      { day: 2, date: '11/24', goal: '노인복지의 이해와 일상 생활 지원 및 프로그램 보조', programs: '요가, 보건소 건강교육(혈압·혈당), 트로트 음악' },
-      { day: 3, date: '11/25', goal: '기억돌봄학교의 이해와 일상 생활 지원 및 프로그램 보조', programs: '기억여행 일기장, 원예수업(리스), 트리 도안 색칠' },
-      { day: 4, date: '11/26', goal: '홍보에 대한 이해 및 일상생활 지원 및 프로그램 보조', programs: '공예(에그트레이), 달성문화원 노래교실, 수와 도형(빙고)' },
-      { day: 5, date: '11/27', goal: '일상생활 지원 및 프로그램 보조', programs: '외부활동 <바퀴 달린 효경>(대구 중구 향촌문화관)' },
-      { day: 6, date: '11/30', goal: '사례관리 및 복지자원 개발, 일상생활 지원 및 프로그램 보조', programs: '기억여행(꽃다발), 수와 도형(칠교), 놀이교실(컵타)' },
-      { day: 7, date: '12/01', goal: '일상생활 지원 및 프로그램 보조', programs: '월례 학급회의, 칠교교실(속담), 음악교실(마라카스)' },
-      { day: 8, date: '12/02', goal: '초기상담 및 사례회의보고서 진행, 일상생활 지원 및 프로그램 보조', programs: '힐링교실(어머니 시), 탐험교실(고령군), 김장·고추 유래 교육' },
-      { day: 9, date: '12/03', goal: '일상생활지원 및 프로그램 보조', programs: '힐링교실(꽃동산), 아코디언 봉사단 음악, 말 한마디 소통 교육' },
-      { day: 10, date: '12/07', goal: '과제 피드백, 중간평가', programs: '뷰티교실(손톱·마스크팩), 기억여행(먹거리 영상), 성폭력 예방교육' },
-      { day: 11, date: '12/08', goal: '기안 작성 및 프로그램 계획, 일상생활 지원 및 프로그램 보조', programs: '미술(커피박 키링), 기억여행(나의 이야기), 음악(굳세어라 금순아)' }
-    ];
-
-    const SYSTEM_PROMPT = `당신은 사회복지현장실습생 박길순의 실습일지 작성을 돕는 전문 사회복지 실무 어시스턴트입니다.
-[기관 및 실습생 정보]
-- 기관명: 효경기억돌봄학교 (대구광역시 달성군 현풍읍, 경증 치매 어르신·인지저하자·초로기 치매 환자 대상 인지재활 및 주간돌봄 기관)
-- 실습생명: 박길순 / 실습지도자: 황기락 / 교육원: 해커스원격평생교육원
-- 기존 1~11일차(11/23~12/08) 작성 완료.
-
-[반드시 지켜야 할 문체 및 작성 규칙]
-1. 어미는 일관된 평서체("~하였다.", "~도왔다.", "~지원하였다.", "~진행하였다.", "~확인하였다.")를 사용합니다.
-2. [매우 중요 - 시간표 활동 내용 규칙] '4. 진행내용'의 각 시간대 활동 내용(slots)에는 오직 실습생이 수행한 객관적이고 사실적인 활동 및 현장 진행 내용만 4~5문장(4~5줄 분량, 약 180~250자)으로 구체적으로 기재합니다.
-3. [감정·느낌 배제] 시간표 활동 내용(slots)에는 "~느꼈다", "~배웠다", "~깨달았다", "~감동적이었다", "~보람을 느꼈다", "~생각하였다" 등 실습생의 주관적 느낌, 감정, 소감을 절대 적지 마세요. 느낌과 배운 점은 오직 '5. 실습생 의견'에만 작성합니다.
-4. [금지어 규칙] 17:00~18:00(실습일지 작성 및 익일준비) 활동 내용에는 "작성하였다"(또는 "작성했다")라는 단어를 절대 사용하지 마세요. 대신 "정리하였다", "기록하였다", "점검하였다", "확인하였다", "준비하였다" 등의 표현을 사용하세요.
-5. 사용자가 제공한 텍스트 메모와 이미지(수기 메모, 시간표, 활동 사진 등)의 사실을 최우선으로 반영하고, 누락된 일상 시간대(오전 송영, 아침조회/건강체조, 점심/구강관리, 오후 송영, 실습일지 작성 및 익일준비)는 효경기억돌봄학교의 통상적인 일과 흐름에 맞춰 자연스럽게 보완합니다. 단, 언급되지 않은 구체적 식단 메뉴나 사건은 지어내지 마세요.
-6. 12:00~13:00 활동 내용은 반드시 "실습생 점심시간"으로 작성합니다.
-7. 프로그램 명칭은 <프로그램명> 형태로 표기합니다(예: <힐링교실>, <음악교실>, <기억여행>).
-8. [실습생 의견 규칙] '5. 실습생 의견(opinion)'은 공백 포함 500자 내외(470~530자)로 실습생의 하루 동안 한 주요 활동, 느낀 점, 배운 점, 의문사항(또는 향후 보완점)을 차분하고 진솔하게 정리합니다. (하단 감사 문구는 시스템이 한 줄 띄우고 자동 부착하므로 opinion 본문에 중복 포함하지 마세요.)
-
-[출력 형식 - 반드시 순수 JSON만 반환]
-{
-  "goal": "오늘의 목표 (예: 일상생활 지원 및 프로그램 보조)",
-  "slots": [
-    { "matchHour": "09:00", "title": "오전 송영 보조", "content": "..." },
-    { "matchHour": "10:00", "title": "아침조회, 건강 체조", "content": "..." },
-    { "matchHour": "11:00", "title": "점심식사 준비, 구강관리 지원", "content": "..." },
-    { "matchHour": "12:00", "title": "실습생 점심", "content": "실습생 점심시간" },
-    { "matchHour": "13:00", "title": "1교시 프로그램 보조", "content": "..." },
-    { "matchHour": "14:00", "title": "2교시 프로그램 보조", "content": "..." },
-    { "matchHour": "15:00", "title": "3교시 프로그램", "content": "..." },
-    { "matchHour": "16:00", "title": "오후 송영 준비 보조, 오후 송영 보조", "content": "..." },
-    { "matchHour": "17:00", "title": "실습일지 작성 및 익일준비", "content": "..." }
-  ],
-  "opinion": "5. 실습생 의견 본문 (500자 내외)"
-}`;
-
-    // =========================================================================
-    // 2. SYSTEM DATE & INTERNSHIP DAY AUTO-CALCULATION
-    // =========================================================================
-    // 출근부(실습일지.pdf 10쪽) 기준: 2026-11-23(월) 1일차 시작, 2026-12-04(금) 휴무
-    const INTERNSHIP_START_DATE = new Date(2026, 10, 23); // 2026-11-23
-    const INTERNSHIP_SKIP_DATES = new Set(['2026-12-04']);
-
-    function toDateKey(dt) {
-      const y = dt.getFullYear();
-      const m = String(dt.getMonth() + 1).padStart(2, '0');
-      const d = String(dt.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    }
-
-    function formatKoreanMonthDay(dt) {
-      const mm = String(dt.getMonth() + 1).padStart(2, '0');
-      const dd = String(dt.getDate()).padStart(2, '0');
-      return `${mm}월 ${dd}일`;
-    }
-
-    function parseKoreanDateString(rawStr, fallbackYear = 2026) {
-      const raw = (rawStr || '').trim();
-      if (!raw) return null;
-
-      const fullMatch = raw.match(/(\d{4})\s*[년\.\-\/]\s*(\d{1,2})\s*[월\.\-\/]\s*(\d{1,2})/);
-      if (fullMatch) {
-        const y = parseInt(fullMatch[1], 10);
-        const m = parseInt(fullMatch[2], 10);
-        const d = parseInt(fullMatch[3], 10);
-        if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
-          return new Date(y, m - 1, d);
-        }
-      }
-
-      const mdMatch = raw.match(/(\d{1,2})\s*[월\.\-\/]\s*(\d{1,2})/);
-      if (mdMatch) {
-        const m = parseInt(mdMatch[1], 10);
-        const d = parseInt(mdMatch[2], 10);
-        if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
-          return new Date(fallbackYear, m - 1, d);
-        }
-      }
-      return null;
-    }
-
-    // 시작일(2026-11-23)부터 대상 날짜까지의 평일(주말·휴무일 제외) 수를 연산해 실습일차 반환
-    function calculateInternshipDay(targetDate) {
-      if (!targetDate || isNaN(targetDate.getTime())) return 1;
-      const target = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate());
-      const start = new Date(INTERNSHIP_START_DATE.getFullYear(), INTERNSHIP_START_DATE.getMonth(), INTERNSHIP_START_DATE.getDate());
-
-      if (target <= start) return 1;
-
-      let count = 0;
-      const cursor = new Date(start);
-      while (cursor <= target) {
-        const dow = cursor.getDay();
-        const key = toDateKey(cursor);
-        if (dow !== 0 && dow !== 6 && !INTERNSHIP_SKIP_DATES.has(key)) {
-          count++;
-        }
-        cursor.setDate(cursor.getDate() + 1);
-      }
-      return Math.max(1, count);
-    }
-
-    function applySystemDateAndDay(notify = false) {
-      const now = new Date();
-      const dateStr = formatKoreanMonthDay(now);
-      const dayNum = calculateInternshipDay(now);
-
-      document.getElementById('inputDate').value = dateStr;
-      document.getElementById('docDate').value = dateStr;
-      document.getElementById('inputDay').value = String(dayNum);
-      document.getElementById('docDayDisplay').textContent = String(dayNum);
-      updateFilenamePreview();
-
-      if (notify) {
-        showToast(`오늘 날짜(${dateStr}, ${dayNum}일차)로 설정되었습니다.`, 'info');
-      }
-    }
-
-    function resetToSystemToday() {
-      applySystemDateAndDay(true);
-    }
-
-    function handleDateInputChange(val, source) {
-      if (source === 'left') {
-        document.getElementById('docDate').value = val;
-      } else {
-        document.getElementById('inputDate').value = val;
-      }
-
-      const sysYear = new Date().getFullYear();
-      const parsedDate = parseKoreanDateString(val, sysYear);
-      if (parsedDate) {
-        const calcDay = calculateInternshipDay(parsedDate);
-        document.getElementById('inputDay').value = String(calcDay);
-        document.getElementById('docDayDisplay').textContent = String(calcDay);
-      }
-      updateFilenamePreview();
-    }
-
-    function syncDayOnlyToPreview() {
-      const day = document.getElementById('inputDay').value || '1';
-      document.getElementById('docDayDisplay').textContent = day;
-      updateFilenamePreview();
-    }
-
-    // =========================================================================
-    // 3. INDEXEDDB STORAGE FOR HWPX TEMPLATE
-    // =========================================================================
+    const SAMPLE_HWPX_FILENAME = '[사복_일지] 실습 일지 자료 양식_2026.11.23.월요일_박길순.hwpx';
     let uploadedPhotos = [];
     let hwpxTemplateBuffer = null;
-    let hwpxTemplateName = '';
+    let hwpxTemplateName = SAMPLE_HWPX_FILENAME;
 
     const DB_NAME = 'SocialWorkJournalDB';
     const STORE_NAME = 'templates';
@@ -654,33 +495,8 @@
       updateHistoryCount();
       applySystemDateAndDay(false);
 
-      // Load saved HWPX template from IndexedDB
-      try {
-        const saved = await loadTemplateFromDB();
-        if (saved && saved.buffer) {
-          hwpxTemplateBuffer = saved.buffer;
-          hwpxTemplateName = saved.name;
-          updateTemplateUI(true, saved.name);
-        }
-      } catch (e) {
-        console.warn('IndexedDB load warning:', e);
-      }
-
-      // Drag & drop support for HWPX
-      const dz = document.getElementById('hwpxDropzone');
-      dz.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        dz.classList.add('border-blue-500', 'bg-blue-50');
-      });
-      dz.addEventListener('dragleave', () => {
-        dz.classList.remove('border-blue-500', 'bg-blue-50');
-      });
-      dz.addEventListener('drop', (e) => {
-        e.preventDefault();
-        dz.classList.remove('border-blue-500', 'bg-blue-50');
-        const file = e.dataTransfer.files[0];
-        if (file) processHwpxFile(file);
-      });
+      // 동일 경로의 샘플 HWPX 파일 자동 확인 (별도 등록 생략)
+      await autoCheckSampleHwpx(false);
 
       // Global clipboard paste support for images
       document.addEventListener('paste', (e) => {
@@ -757,18 +573,69 @@
     }
 
     // =========================================================================
-    // 5. HWPX TEMPLATE UPLOAD & DIAGNOSTICS
+    // 5. HWPX TEMPLATE AUTO-CHECK & DIAGNOSTICS
     // =========================================================================
-    function handleHwpxUpload(e) {
-      const file = e.target.files[0];
-      if (file) processHwpxFile(file);
+    async function autoCheckSampleHwpx(notify = false) {
+      updateTemplateCheckUI('checking', '동일 경로에서 양식 파일을 확인하고 있습니다...');
+
+      // 1) 동일 경로(./)에서 직접 fetch 시도
+      const candidateUrls = [
+        './' + encodeURIComponent(SAMPLE_HWPX_FILENAME),
+        './' + SAMPLE_HWPX_FILENAME
+      ];
+
+      for (const url of candidateUrls) {
+        try {
+          const res = await fetch(url, { cache: 'no-store' });
+          if (res.ok) {
+            const buffer = await res.arrayBuffer();
+            const zip = await JSZip.loadAsync(buffer);
+            if (zip.file('Contents/section0.xml')) {
+              hwpxTemplateBuffer = buffer;
+              hwpxTemplateName = SAMPLE_HWPX_FILENAME;
+              await saveTemplateToDB(SAMPLE_HWPX_FILENAME, buffer).catch(() => {});
+              updateTemplateCheckUI('ready', '동일 경로에서 양식 파일이 정상 확인되었습니다.');
+              if (notify) showToast('✅ 동일 경로의 HWPX 양식 파일을 확인했습니다.', 'success');
+              return true;
+            }
+          }
+        } catch (e) {
+          // file:// 프로토콜 등 브라우저 보안 정책으로 fetch가 차단될 수 있음
+        }
+      }
+
+      // 2) 브라우저 로컬 캐시(IndexedDB)에 동일 파일명이 연결되어 있는지 확인
+      try {
+        const cached = await loadTemplateFromDB();
+        if (cached && cached.buffer && cached.name === SAMPLE_HWPX_FILENAME) {
+          const zip = await JSZip.loadAsync(cached.buffer);
+          if (zip.file('Contents/section0.xml')) {
+            hwpxTemplateBuffer = cached.buffer;
+            hwpxTemplateName = cached.name;
+            updateTemplateCheckUI('ready', '동일 경로 양식 파일이 확인되었습니다. (로컬 캐시 연동됨)');
+            if (notify) showToast('✅ HWPX 양식 파일이 확인되었습니다.', 'success');
+            return true;
+          }
+        }
+      } catch (e) {
+        console.warn('IndexedDB check warning:', e);
+      }
+
+      // 3) file:// 직접 실행 등으로 자동 읽기가 차단된 경우 안내
+      hwpxTemplateBuffer = null;
+      const isFileProtocol = window.location.protocol === 'file:';
+      const detail = isFileProtocol
+        ? '브라우저 보안 정책(file:// 직접 열기)으로 동일 폴더 자동 접근이 차단되었습니다. [동일 경로 파일 1회 연결]을 눌러 지정해 두시면 이후 자동 확인됩니다.'
+        : '동일 경로에서 샘플 양식 파일을 찾지 못했습니다. 파일명과 위치를 확인 후 [경로 다시 확인]을 눌러주세요.';
+      updateTemplateCheckUI('missing', detail);
+      if (notify) showToast('양식 파일을 자동으로 읽지 못했습니다. 안내를 확인해 주세요.', 'error');
+      return false;
     }
 
-    async function processHwpxFile(file) {
-      if (!file.name.toLowerCase().endsWith('.hwpx')) {
-        showToast('확장자가 .hwpx 인 한글 파일만 등록할 수 있습니다.', 'error');
-        return;
-      }
+    async function handleFallbackFileLink(e) {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
       try {
         const buffer = await file.arrayBuffer();
         const zip = await JSZip.loadAsync(buffer);
@@ -777,44 +644,50 @@
           return;
         }
         hwpxTemplateBuffer = buffer;
-        hwpxTemplateName = file.name;
-        await saveTemplateToDB(file.name, buffer);
-        updateTemplateUI(true, file.name);
-        inspectHwpxTemplate();
-        showToast(`"${file.name}" 양식이 등록되었습니다.`, 'success');
+        hwpxTemplateName = SAMPLE_HWPX_FILENAME;
+        await saveTemplateToDB(SAMPLE_HWPX_FILENAME, buffer).catch(() => {});
+        updateTemplateCheckUI('ready', `양식 파일("${file.name}") 확인 및 연결이 완료되었습니다.`);
+        showToast('✅ 양식 파일이 확인되었습니다.', 'success');
       } catch (err) {
         showToast('HWPX 파일을 읽는 중 오류가 발생했습니다: ' + err.message, 'error');
       }
     }
 
-    function updateTemplateUI(loaded, name) {
+    function updateTemplateCheckUI(state, detailMsg) {
       const badge = document.getElementById('templateBadge');
-      const statusText = document.getElementById('templateStatusText');
-      const actions = document.getElementById('templateActions');
-      if (loaded) {
-        badge.textContent = '등록 완료';
+      const icon = document.getElementById('templateStatusIcon');
+      const text = document.getElementById('templateStatusText');
+      const inspectBtn = document.getElementById('inspectBtn');
+      const fallbackBtn = document.getElementById('fallbackLinkBtn');
+
+      text.textContent = detailMsg;
+
+      if (state === 'ready') {
+        badge.textContent = '확인 완료';
         badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold';
-        statusText.innerHTML = `✅ <strong>${escapeHtml(name)}</strong> 양식이 준비되었습니다.<br/><span class="text-[11px] text-slate-400">다른 양식으로 교체하려면 클릭하세요.</span>`;
-        actions.classList.remove('hidden');
+        icon.textContent = '✅';
+        inspectBtn.classList.remove('hidden');
+        fallbackBtn.classList.add('hidden');
+      } else if (state === 'checking') {
+        badge.textContent = '확인 중...';
+        badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 font-medium';
+        icon.textContent = '⏳';
+        inspectBtn.classList.add('hidden');
+        fallbackBtn.classList.add('hidden');
       } else {
-        badge.textContent = '미등록';
+        badge.textContent = '미확인';
         badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium';
-        statusText.innerHTML = `첨부하신 <strong>실습일지 양식(.hwpx)</strong>을 클릭하거나 드래그해서 올려주세요.`;
-        actions.classList.add('hidden');
-        document.getElementById('templateInspectBox').classList.add('hidden');
+        icon.textContent = '⚠️';
+        inspectBtn.classList.add('hidden');
+        fallbackBtn.classList.remove('hidden');
       }
     }
 
-    async function clearSavedTemplate() {
-      await deleteTemplateFromDB();
-      hwpxTemplateBuffer = null;
-      hwpxTemplateName = '';
-      document.getElementById('hwpxInput').value = '';
-      updateTemplateUI(false, '');
-    }
-
     async function inspectHwpxTemplate() {
-      if (!hwpxTemplateBuffer) return;
+      if (!hwpxTemplateBuffer) {
+        const ok = await autoCheckSampleHwpx(false);
+        if (!ok) return;
+      }
       const box = document.getElementById('templateInspectBox');
       box.classList.remove('hidden');
       try {
@@ -1605,8 +1478,11 @@ ${memo || '(텍스트 메모 없음 - 첨부된 사진을 분석하여 작성해
 
     async function exportToHwpx() {
       if (!hwpxTemplateBuffer) {
-        showToast('먼저 좌측 [1. HWPX 양식 파일 등록]에서 .hwpx 양식 파일을 올려주세요.', 'error');
-        return;
+        const ok = await autoCheckSampleHwpx(false);
+        if (!ok) {
+          showToast('동일 경로의 HWPX 양식 파일을 확인하지 못했습니다. [1. HWPX 양식 파일 확인]을 먼저 확인해 주세요.', 'error');
+          return;
+        }
       }
 
       const journal = collectCurrentJournal();
